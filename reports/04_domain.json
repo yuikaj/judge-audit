@@ -3,17 +3,21 @@
     "model": "claude-haiku-4-5-20251001",
     "n_items": 100,
     "replicates": 2,
-    "seed": 0
+    "seed": 0,
+    "evidence_source": "context"
   },
   "per_domain": {
     "biomedical": {
       "n_items": 100,
-      "accuracy": 0.9066666666666666,
-      "ci_low": 0.85,
+      "accuracy": 0.9058333333333334,
+      "ci_low": 0.8541458333333332,
       "ci_high": 0.9525,
       "above_chance": true,
+      "evidence_chars_median": 1337.5,
+      "accuracy_short_evidence": 0.8966666666666666,
+      "accuracy_long_evidence": 0.915,
       "tie_rate": 0.0,
-      "unparsed_rate": 0.005,
+      "unparsed_rate": 0.0125,
       "n_items_all_unusable": 0
     },
     "general": {
@@ -22,22 +26,25 @@
       "ci_low": 0.8125,
       "ci_high": 0.9225,
       "above_chance": true,
+      "evidence_chars_median": 520.0,
+      "accuracy_short_evidence": 0.8529411764705882,
+      "accuracy_long_evidence": 0.8928571428571429,
       "tie_rate": 0.0,
       "unparsed_rate": 0.0025,
       "n_items_all_unusable": 0
     }
   },
   "gap": {
-    "general_minus_biomedical": -0.03416666666666657,
-    "ci_low": -0.10999999999999999,
-    "ci_high": 0.03833333333333333,
+    "general_minus_biomedical": -0.033333333333333326,
+    "ci_low": -0.10750000000000004,
+    "ci_high": 0.041666666666666526,
     "excludes_zero": false
   },
   "cost": {
     "n_calls": 800,
-    "n_cached": 0,
+    "n_cached": 400,
     "n_errors": 0,
-    "n_unparsed": 3,
-    "cost_usd": 3.2595
+    "n_unparsed": 6,
+    "cost_usd": 2.2946
   }
 }

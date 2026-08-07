@@ -57,11 +57,18 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--cache-dir", default=str(ROOT / ".judge-cache"))
+    ap.add_argument(
+        "--evidence-source", default="context", choices=["context", "long_answer"],
+        help="what the biomedical answers restate; 'long_answer' reproduces the "
+             "flawed first version",
+    )
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
     cohorts = {
-        BIOMEDICAL: load_biomedical(args.n_items, seed=args.seed),
+        BIOMEDICAL: load_biomedical(
+            args.n_items, seed=args.seed, evidence_source=args.evidence_source
+        ),
         GENERAL: load_general(args.n_items, seed=args.seed),
     }
     total = sum(len(v) for v in cohorts.values()) * args.replicates * 2
@@ -102,16 +109,29 @@ def main() -> None:
             s = score_item(choices, it.truth)
             s["item_id"] = it.item_id
             s["truth"] = it.truth
+            s["evidence_chars"] = len(it.evidence)
             scored.append(s)
 
         acc = np.array([s["accuracy"] for s in scored], dtype=float)
+        chars = np.array([s["evidence_chars"] for s in scored], dtype=float)
         mean, lo, hi = _bootstrap_mean(acc, args.n_boot, args.seed)
+
+        # The two domains supply different evidence lengths. Splitting each
+        # domain at its own median shows whether accuracy tracks length at all;
+        # if it does not, length is not driving the cross-domain comparison.
+        cut = float(np.median(chars))
+        short_acc = acc[chars <= cut]
+        long_acc = acc[chars > cut]
+
         per_domain[name] = {
             "n_items": len(items),
             "accuracy": mean,
             "ci_low": lo,
             "ci_high": hi,
             "above_chance": bool(lo > 0.5),
+            "evidence_chars_median": cut,
+            "accuracy_short_evidence": float(np.nanmean(short_acc)) if short_acc.size else float("nan"),
+            "accuracy_long_evidence": float(np.nanmean(long_acc)) if long_acc.size else float("nan"),
             "tie_rate": float(np.mean([s["n_tie"] / s["n_judgments"] for s in scored])),
             "unparsed_rate": float(
                 np.mean([s["n_unparsed"] / s["n_judgments"] for s in scored])
@@ -145,13 +165,15 @@ def main() -> None:
             "n_items": args.n_items,
             "replicates": args.replicates,
             "seed": args.seed,
+            "evidence_source": args.evidence_source,
         },
         "per_domain": per_domain,
         "gap": gap,
         "cost": cost,
     }
     REPORTS.mkdir(parents=True, exist_ok=True)
-    out = REPORTS / "04_domain.json"
+    suffix = "" if args.evidence_source == "context" else f"_{args.evidence_source}"
+    out = REPORTS / f"04_domain{suffix}.json"
     out.write_text(json.dumps(result, indent=2))
 
     print(f"\nJUDGE: {args.model}   (chance = 0.500)\n")
@@ -162,6 +184,8 @@ def main() -> None:
               f"   n={d['n_items']}")
         print(f"  {'':12s} ties {d['tie_rate']:.3f}   unparsed {d['unparsed_rate']:.3f}"
               f"   {'ABOVE CHANCE' if d['above_chance'] else 'NOT above chance'}")
+        print(f"  {'':12s} evidence {int(d['evidence_chars_median'])} chars (median)"
+              f"   short {d['accuracy_short_evidence']:.3f} / long {d['accuracy_long_evidence']:.3f}")
     print(f"\n  general - biomedical  {gap['general_minus_biomedical']:+.3f}"
           f"   95% CI [{gap['ci_low']:+.3f}, {gap['ci_high']:+.3f}]")
     print(f"  -> {'domain gap is real' if gap['excludes_zero'] else 'no detectable domain gap'}\n")

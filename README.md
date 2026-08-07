@@ -143,31 +143,43 @@ that are textually identical except for their conclusion, one of which the exper
 label supports. Labels and slot positions are both balanced, so chance is 50%.
 
 The hypothesis was that the judge would hold up on general knowledge and fail on
-biomedicine. It did not:
+biomedicine. It did not, and it survived a rebuild designed to give it every
+chance to.
 
 | Domain | Accuracy | 95% CI |
 |---|---|---|
 | General (BoolQ) | 0.873 | [0.812, 0.922] |
-| Biomedical (PubMedQA) | 0.907 | [0.850, 0.953] |
-| **Difference** | **-0.034** | **[-0.110, +0.038]** |
+| Biomedical (PubMedQA) | 0.906 | [0.854, 0.953] |
+| **Difference** | **-0.033** | **[-0.108, +0.042]** |
 
-No detectable gap, with biomedicine slightly *ahead*.
+The first version of this test was flawed. It used PubMedQA's `long_answer`, the
+experts' own written conclusion, which states its direction in plain language: a
+judge only had to notice which way the paragraph leaned, and no biology was
+required. The rebuild uses the raw abstract sections instead (PubMedQA strips the
+conclusion section from these — verified on all 1000 items), so the yes/no answer
+must be derived from reported findings, and the evidence is the same *kind* of
+text as BoolQ's passage.
 
-**The test was flawed, and the flaw explains the result.** PubMedQA's
-`long_answer` is the experts' own written conclusion, and it states its direction
-in plain language. A judge only has to notice which way that paragraph leans; no
-biology is required. BoolQ supplies a raw passage instead, from which the yes/no
-answer must actually be inferred. The construction was measuring reading
-comprehension, and it made the biomedical side *easier*, not harder.
+The result barely moved: -0.034 became -0.033.
+
+Evidence length differs across domains (1337 vs 520 median characters), so
+accuracy is also reported either side of each domain's own median. Longer
+evidence scored *higher* in both domains (0.897→0.915 biomedical, 0.853→0.893
+general), which rules out the biomedical side having been made easier by length.
+
+**The honest reading is that the task is domain-insensitive, not that the judge
+is domain-robust.** Deciding whether a stated conclusion follows from evidence
+placed directly in front of you is a consistency check, and consistency checking
+does not require knowing the field. A test that genuinely needs domain knowledge
+has to make the error invisible without it — two answers both fluent, both
+consistent with the supplied evidence, one containing a fact that is wrong in a
+way only a specialist would catch. That is a different construction, not a
+tweak to this one.
 
 A pilot on 6 items had shown biomedical accuracy of 1/3 and looked like early
 confirmation of the hypothesis. The full run reversed it. That pilot is a fair
 illustration of this project's own subject matter: a small sample with no
 interval attached will happily agree with whatever you expected.
-
-The fix is to use PubMedQA's raw `context` sections (BACKGROUND, RESULTS) as the
-evidence, so the conclusion has to be derived rather than read off, and so the
-evidence is the same *kind* of text as BoolQ's passage.
 
 ## Why agreement is reported next to a ceiling
 

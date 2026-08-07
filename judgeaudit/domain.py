@@ -90,28 +90,55 @@ def _balanced_sample(
     return picked
 
 
-def load_biomedical(n: int = 100, seed: int = 0) -> list[DomainItem]:
-    """PubMedQA expert-labelled subset, using the expert conclusion as evidence.
+def load_biomedical(
+    n: int = 100, seed: int = 0, evidence_source: str = "context"
+) -> list[DomainItem]:
+    """PubMedQA expert-labelled subset.
 
-    ``maybe`` items are excluded: the construction needs a definite conclusion to
-    contradict.
+    ``evidence_source`` selects what the two candidate answers restate:
+
+    ``"context"`` (default)
+        The abstract's BACKGROUND/METHODS/RESULTS sections. PubMedQA strips the
+        conclusion section from these (verified: 0 of 1000 items retain one), so
+        the yes/no conclusion has to be *derived* from reported findings. This is
+        also the same kind of text as BoolQ's passage, which is what makes the
+        cross-domain comparison meaningful.
+
+    ``"long_answer"``
+        The experts' written conclusion. Retained only to reproduce the first
+        version of this experiment, which produced a null result precisely
+        because this text states its direction outright: a judge can score well
+        by noticing which way the paragraph leans, without domain knowledge.
+
+    ``maybe`` items are excluded, since the construction needs a definite
+    conclusion to contradict.
     """
     from datasets import load_dataset
 
     ds = load_dataset("qiaojin/PubMedQA", "pqa_labeled")["train"]
-    pool = [
-        DomainItem(
-            item_id=f"pubmedqa-{pid}",
-            domain=BIOMEDICAL,
-            question=q,
-            evidence=eva,
-            truth=fd,  # type: ignore[arg-type]
+
+    pool = []
+    for pid, q, ctx, long_ans, fd in zip(
+        ds["pubid"], ds["question"], ds["context"], ds["long_answer"],
+        ds["final_decision"],
+    ):
+        if fd not in ("yes", "no"):
+            continue
+        if evidence_source == "long_answer":
+            evidence = long_ans
+        else:
+            # Joined without section labels, so the text is structurally
+            # comparable to BoolQ's unlabelled passage.
+            evidence = " ".join(ctx["contexts"])
+        pool.append(
+            DomainItem(
+                item_id=f"pubmedqa-{pid}",
+                domain=BIOMEDICAL,
+                question=q,
+                evidence=evidence,
+                truth=fd,  # type: ignore[arg-type]
+            )
         )
-        for pid, q, eva, fd in zip(
-            ds["pubid"], ds["question"], ds["long_answer"], ds["final_decision"]
-        )
-        if fd in ("yes", "no")
-    ]
     return _balanced_sample(pool, n, seed)
 
 
