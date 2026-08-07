@@ -1,0 +1,55 @@
+{
+  "source": "gpt4_pair",
+  "n_judgments": 5755,
+  "n_units": 2400,
+  "framing_1_naive": {
+    "judge_vs_human_majority": {
+      "n": 1814,
+      "raw_agreement": 0.6719955898566703,
+      "cohen_kappa": 0.5925206801427214,
+      "label": "gpt4_pair vs human majority"
+    },
+    "human_pairwise_ceiling": {
+      "n_pairs": 3,
+      "median_raw_agreement": 0.6578947368421053,
+      "weighted_mean_raw_agreement": 0.6590909090909091,
+      "median_cohen_kappa": 0.4399092970521542,
+      "weighted_mean_cohen_kappa": 0.48415759231419164
+    }
+  },
+  "framing_2_matched": {
+    "human_loo": {
+      "n": 2155,
+      "raw_agreement": 0.7280742459396752,
+      "cohen_kappa": 0.662625824380449,
+      "label": "human (leave-one-out) vs peer consensus"
+    },
+    "showdown": {
+      "human": {
+        "n": 2155,
+        "raw_agreement": 0.7280742459396752,
+        "cohen_kappa": 0.662625824380449,
+        "label": "human vs peer consensus (matched)"
+      },
+      "judge": {
+        "n": 2155,
+        "raw_agreement": 0.7118329466357308,
+        "cohen_kappa": 0.6408889444656585,
+        "label": "gpt4_pair vs same consensus"
+      },
+      "kappa_gap": -0.021736879914790563,
+      "raw_gap": -0.016241299303944357
+    }
+  },
+  "framing_3_with_uncertainty": {
+    "kappa_gap": -0.021736879914790563,
+    "ci_low": -0.06101517405774768,
+    "ci_high": 0.016338969799350248,
+    "ci_level": 95.0,
+    "n_boot": 2000,
+    "n_valid_boot": 2000,
+    "n_units": 940,
+    "degenerate": false,
+    "excludes_zero": false
+  }
+}
