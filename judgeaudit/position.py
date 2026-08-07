@@ -264,6 +264,83 @@ def first_position_advantage(
     return out
 
 
+def judge_order_decomposition(
+    records: list[dict], n_boot: int = 2000, seed: int = 0, ci: float = 95.0
+) -> dict:
+    """Split a live judge's instability into sampling noise and position effect.
+
+    Applies to the judge exactly the decomposition used for humans in
+    :func:`position_instability`, which is what finally makes the two comparable.
+
+    Each record needs ``same_order`` and ``flipped``: lists of verdicts already
+    resolved to model names, obtained by asking the judge the identical question
+    repeatedly in each presentation order.
+
+    ``within`` pairs two verdicts made under the same order, so any disagreement
+    is pure sampling noise. ``cross`` pairs verdicts made under opposite orders,
+    capturing noise plus any position effect. The difference is the position
+    effect, on the same footing as the human estimate.
+
+    Verdicts of ``None`` (unparseable replies) are dropped rather than counted as
+    disagreements, since an unparsed reply is a measurement failure and not
+    evidence that the judge changed its mind.
+    """
+    rows = []
+    for rec in records:
+        same = [v for v in rec.get("same_order", []) if v is not None]
+        flip = [v for v in rec.get("flipped", []) if v is not None]
+
+        within_pairs = list(combinations(same, 2)) + list(combinations(flip, 2))
+        cross_pairs = list(product(same, flip))
+
+        rows.append(
+            {
+                "item": rec.get("item_id"),
+                "n_within_pairs": len(within_pairs),
+                "n_cross_pairs": len(cross_pairs),
+                "within_disagree": (
+                    float(np.mean([a != b for a, b in within_pairs]))
+                    if within_pairs else np.nan
+                ),
+                "cross_disagree": (
+                    float(np.mean([a != b for a, b in cross_pairs]))
+                    if cross_pairs else np.nan
+                ),
+            }
+        )
+
+    dec = pd.DataFrame(rows)
+    paired = dec.dropna(subset=["within_disagree", "cross_disagree"])
+
+    def _excess(frame: pd.DataFrame) -> float:
+        return float(frame["cross_disagree"].mean() - frame["within_disagree"].mean())
+
+    if paired.empty:
+        return {"n_items": 0}
+
+    point = _excess(paired)
+    rng = np.random.default_rng(seed)
+    idx = np.arange(len(paired))
+    boots = np.empty(n_boot, dtype=float)
+    for b in range(n_boot):
+        boots[b] = _excess(paired.iloc[rng.choice(idx, size=idx.size, replace=True)])
+
+    lo = float(np.percentile(boots, (100 - ci) / 2))
+    hi = float(np.percentile(boots, 100 - (100 - ci) / 2))
+
+    return {
+        "n_items": int(len(paired)),
+        "within_disagree": float(paired["within_disagree"].mean()),
+        "cross_disagree": float(paired["cross_disagree"].mean()),
+        "excess_from_order": point,
+        "ci_low": lo,
+        "ci_high": hi,
+        "ci_level": ci,
+        "excludes_zero": bool(lo > 0 or hi < 0),
+        "n_boot": n_boot,
+    }
+
+
 def judge_self_inconsistency(df: pd.DataFrame, source: str = "gpt4_pair") -> dict:
     """Rate at which the judge contradicted itself across presentation orders.
 

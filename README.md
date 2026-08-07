@@ -79,6 +79,47 @@ subtracts its own noise floor. Making them properly comparable requires measurin
 GPT-4's same-order self-agreement, which needs live model calls and is not in the
 dataset.
 
+### Separating noise from position
+
+The 15.8% could not be interpreted, because MT-Bench never asks the judge the
+same question twice in the same order. Without that baseline there is no way to
+tell a judge that is *position-sensitive* from one that is simply *unstable*.
+
+Asking a live judge (Claude Haiku 4.5) each comparison three times in each order
+supplies the missing baseline, and allows the human decomposition to be applied
+unchanged:
+
+| | Humans | Haiku as judge |
+|---|---|---|
+| Disagreement within one order | 0.353 | 0.141 |
+| Disagreement across orders | 0.336 | 0.192 |
+| Excess attributable to order | -0.017, CI [-0.060, +0.030] | **+0.051, CI [+0.011, +0.097]** |
+| Position effect detected | no | **yes** |
+
+So position bias is real for this judge, and absent for humans.
+
+**But it is not the dominant problem.** The judge contradicts itself on 14.1% of
+comparisons *without changing anything at all* — same prompt, same order, same
+model. Sampling noise is roughly three times larger than the position effect
+everyone worries about. A judge that flips one verdict in seven on re-ask will
+not be fixed by randomising presentation order.
+
+This also reframes the 15.8%: much of it was probably never position bias. That
+inference is suggestive rather than established, since the 15.8% belongs to GPT-4
+and the decomposition here was measured on Haiku.
+
+Reproduce it (costs subscription usage, roughly $6 for 600 judgments):
+
+```bash
+python scripts/03_self_consistency.py --n-items 100 --replicates 3
+python scripts/03_self_consistency.py --dry-run    # call count first
+```
+
+Caveat worth stating plainly: 59 of 600 replies (9.8%) did not contain a single
+parseable verdict and were dropped. Ambiguous replies are more likely on
+genuinely close comparisons, so the surviving sample may be slightly easier than
+the full one.
+
 ### A confound that produces a confident wrong answer
 
 Run the directional metric on GPT-4 without per-unit balancing and it reports a
@@ -117,11 +158,12 @@ Implemented:
   plus a directional first-position rate, with a guard that refuses to interpret
   the metric when slot assignment is systematic.
 
+- **Judge self-agreement** — the same prompt asked repeatedly in each order,
+  supplying the noise floor that makes position effects interpretable. Calls a
+  live judge through the Claude Code CLI, cached per replicate.
+
 Planned:
 
-- **Judge self-agreement** — same prompt, same order, repeated. Needed as the
-  noise floor that would make the judge's 15.8% flip rate comparable to the human
-  measurement. Requires live model calls.
 - **Length bias** — whether longer answers win after controlling for quality.
 - **Self-preference** — whether GPT-4 as judge favours GPT-family outputs.
 - **Calibration** — whether a judge's stated confidence tracks its accuracy.
@@ -143,8 +185,10 @@ judgeaudit/      diagnostics library
   data.py        loading, order-insensitive comparison units, verdict normalisation
   agreement.py   agreement, human ceilings, cluster bootstrap
   position.py    order sensitivity, slot-balance confound guard
+  prompts.py     pairwise prompt construction, flip-aware verdict resolution
+  runner.py      live judge calls via the Claude Code CLI, cached per replicate
 scripts/         reproducible experiments, each writing to reports/
-tests/           46 tests, focused on the ways this analysis can go quietly wrong
+tests/           76 tests, focused on the ways this analysis can go quietly wrong
 ```
 
 ## Tests
