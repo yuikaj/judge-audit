@@ -1,0 +1,43 @@
+{
+  "config": {
+    "model": "claude-haiku-4-5-20251001",
+    "n_items": 100,
+    "replicates": 2,
+    "seed": 0
+  },
+  "per_domain": {
+    "biomedical": {
+      "n_items": 100,
+      "accuracy": 0.9066666666666666,
+      "ci_low": 0.85,
+      "ci_high": 0.9525,
+      "above_chance": true,
+      "tie_rate": 0.0,
+      "unparsed_rate": 0.005,
+      "n_items_all_unusable": 0
+    },
+    "general": {
+      "n_items": 100,
+      "accuracy": 0.8725,
+      "ci_low": 0.8125,
+      "ci_high": 0.9225,
+      "above_chance": true,
+      "tie_rate": 0.0,
+      "unparsed_rate": 0.0025,
+      "n_items_all_unusable": 0
+    }
+  },
+  "gap": {
+    "general_minus_biomedical": -0.03416666666666657,
+    "ci_low": -0.10999999999999999,
+    "ci_high": 0.03833333333333333,
+    "excludes_zero": false
+  },
+  "cost": {
+    "n_calls": 800,
+    "n_cached": 0,
+    "n_errors": 0,
+    "n_unparsed": 3,
+    "cost_usd": 3.2595
+  }
+}

@@ -135,6 +135,40 @@ experiment's design, not the judge.
 disabled and marks the result `confounded` rather than returning a bare number.
 A tight confidence interval around a meaningless quantity is still meaningless.
 
+## Domain slice: a negative result, and why the test was wrong
+
+Preference data can only ask whether a judge agrees with humans. Expert-labelled
+QA allows a stronger question: is the judge *right*? Each item pairs two answers
+that are textually identical except for their conclusion, one of which the expert
+label supports. Labels and slot positions are both balanced, so chance is 50%.
+
+The hypothesis was that the judge would hold up on general knowledge and fail on
+biomedicine. It did not:
+
+| Domain | Accuracy | 95% CI |
+|---|---|---|
+| General (BoolQ) | 0.873 | [0.812, 0.922] |
+| Biomedical (PubMedQA) | 0.907 | [0.850, 0.953] |
+| **Difference** | **-0.034** | **[-0.110, +0.038]** |
+
+No detectable gap, with biomedicine slightly *ahead*.
+
+**The test was flawed, and the flaw explains the result.** PubMedQA's
+`long_answer` is the experts' own written conclusion, and it states its direction
+in plain language. A judge only has to notice which way that paragraph leans; no
+biology is required. BoolQ supplies a raw passage instead, from which the yes/no
+answer must actually be inferred. The construction was measuring reading
+comprehension, and it made the biomedical side *easier*, not harder.
+
+A pilot on 6 items had shown biomedical accuracy of 1/3 and looked like early
+confirmation of the hypothesis. The full run reversed it. That pilot is a fair
+illustration of this project's own subject matter: a small sample with no
+interval attached will happily agree with whatever you expected.
+
+The fix is to use PubMedQA's raw `context` sections (BACKGROUND, RESULTS) as the
+evidence, so the conclusion has to be derived rather than read off, and so the
+evidence is the same *kind* of text as BoolQ's passage.
+
 ## Why agreement is reported next to a ceiling
 
 A judge's agreement with humans means nothing on its own. Humans disagree with
