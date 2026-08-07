@@ -1,0 +1,129 @@
+{
+  "human_order_instability": {
+    "paired": {
+      "n_units": 317,
+      "within_disagree": 0.3529012522703375,
+      "cross_disagree": 0.3362776025236593,
+      "excess_from_order": -0.016623649746678182,
+      "ci_low": -0.05993071203244711,
+      "ci_high": 0.029828563917680555,
+      "ci_level": 95.0,
+      "excludes_zero": false
+    },
+    "unpaired": {
+      "n_units_within": 696,
+      "n_units_cross": 582,
+      "within_disagree": 0.33218826192964124,
+      "cross_disagree": 0.3326460481099656,
+      "excess_from_order": 0.0004577861803243821
+    },
+    "n_boot": 2000
+  },
+  "human_first_position_advantage": {
+    "source": "human",
+    "balanced_only": true,
+    "n_units": 410,
+    "first_position_win_rate": 0.5095528455284553,
+    "ci_low": 0.4909552845528455,
+    "ci_high": 0.5274390243902439,
+    "ci_level": 95.0,
+    "excludes_half": false
+  },
+  "judge_self_inconsistency": {
+    "source": "gpt4_pair",
+    "n_judgments": 2400,
+    "n_self_contradictory": 380,
+    "self_inconsistency_rate": 0.15833333333333333,
+    "is_lower_bound": true,
+    "comparable_to_human_rate": false
+  },
+  "slot_balance": {
+    "human": {
+      "source": "human",
+      "per_model": {
+        "alpaca-13b": {
+          "slot_a": 469,
+          "slot_b": 549,
+          "frac_first": 0.46070726915520627
+        },
+        "gpt-3.5-turbo": {
+          "slot_a": 791,
+          "slot_b": 687,
+          "frac_first": 0.5351826792963464
+        },
+        "vicuna-13b-v1.2": {
+          "slot_a": 578,
+          "slot_b": 528,
+          "frac_first": 0.5226039783001808
+        },
+        "claude-v1": {
+          "slot_a": 445,
+          "slot_b": 551,
+          "frac_first": 0.4467871485943775
+        },
+        "llama-13b": {
+          "slot_a": 555,
+          "slot_b": 528,
+          "frac_first": 0.5124653739612188
+        },
+        "gpt-4": {
+          "slot_a": 517,
+          "slot_b": 512,
+          "frac_first": 0.5024295432458697
+        }
+      },
+      "max_imbalance": 0.053212851405622486,
+      "balanced": false
+    },
+    "gpt4_pair": {
+      "source": "gpt4_pair",
+      "per_model": {
+        "alpaca-13b": {
+          "slot_a": 640,
+          "slot_b": 160,
+          "frac_first": 0.8
+        },
+        "claude-v1": {
+          "slot_a": 0,
+          "slot_b": 800,
+          "frac_first": 0.0
+        },
+        "gpt-3.5-turbo": {
+          "slot_a": 320,
+          "slot_b": 480,
+          "frac_first": 0.4
+        },
+        "gpt-4": {
+          "slot_a": 160,
+          "slot_b": 640,
+          "frac_first": 0.2
+        },
+        "vicuna-13b-v1.2": {
+          "slot_a": 480,
+          "slot_b": 320,
+          "frac_first": 0.6
+        },
+        "llama-13b": {
+          "slot_a": 800,
+          "slot_b": 0,
+          "frac_first": 1.0
+        }
+      },
+      "max_imbalance": 0.5,
+      "balanced": false
+    }
+  },
+  "confounded_demo": {
+    "source": "gpt4_pair",
+    "balanced_only": false,
+    "n_units": 1800,
+    "first_position_win_rate": 0.10555555555555556,
+    "ci_low": 0.09222222222222222,
+    "ci_high": 0.12055555555555555,
+    "ci_level": 95.0,
+    "excludes_half": true,
+    "slot_balance_max_imbalance": 0.5,
+    "confounded": true,
+    "warning": "Slot assignment is systematic (max imbalance 0.50), so this rate reflects which models were placed first, not position bias. Not interpretable."
+  }
+}
