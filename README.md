@@ -12,7 +12,7 @@ uncertainty attached.
 ```bash
 make install
 make demo     # the two experiments that cost nothing, ~2 min
-make test     # 91 tests
+make test     # 115 tests
 ```
 
 **Headline:** the judge changes its verdict on 14.1% of comparisons when asked
@@ -213,6 +213,59 @@ confirmation of the hypothesis. The full run reversed it. That pilot is a fair
 illustration of this project's own subject matter: a small sample with no
 interval attached will happily agree with whatever you expected.
 
+## Rubric sensitivity, tested in both directions
+
+A judge can fail at a rubric two opposite ways, so testing one direction finds at
+most half the problem:
+
+- **Oversensitivity** — rewording the instruction without changing what it asks
+  moves the verdict. Results then depend on phrasing nobody records.
+- **Undersensitivity** — changing what the instruction asks for *doesn't* move
+  the verdict. Every carefully written rubric is then decoration.
+
+Five instructions over the same comparisons: the original, two pure rewordings,
+and two that change the standard in opposite directions (prefer concise / prefer
+thorough). Everything is measured against the judge's own sampling noise on the
+same items, because a judge that flips verdicts at random would otherwise look
+maximally rubric-sensitive.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="reports/figures/05-rubric-dark.png">
+  <img alt="Forest plot: reworded rubrics produce -0.012 extra disagreement with CI crossing zero, opposed standards produce +0.083 with CI [+0.024, +0.152]." src="reports/figures/05-rubric-light.png">
+</picture>
+
+| | Excess over sampling noise | 95% CI |
+|---|---|---|
+| Reworded, same meaning | -0.012 | [-0.051, +0.032] |
+| Opposed standards | **+0.083** | **[+0.024, +0.152]** |
+
+Rewording does nothing, which is the reassuring half. Changing the standard moves
+verdicts, which looks like the judge reading its instructions.
+
+**It probably isn't, and the positive control is what says so.** The two opposed
+rubrics ask for concision and for thoroughness, so if they work at all, the
+thoroughness variant should land on the longer answer more often. It doesn't:
++0.048, CI [-0.058, +0.153].
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="reports/figures/06-length-dark.png">
+  <img alt="Forest plot: the share of verdicts landing on the longer answer is 0.667 at baseline and 0.640 when the rubric explicitly asks for concision, with every interval above 0.5." src="reports/figures/06-length-light.png">
+</picture>
+
+So verdicts *moved* between the two standards without moving *toward* what either
+standard asked for. The defensible reading is that the judge noticed the
+instruction changed, not that it followed it. The code reports this as
+`moved_but_not_as_instructed` rather than letting a reader combine two numbers
+into the flattering conclusion.
+
+The side finding is the more useful one. Across all five rubrics the judge picks
+the longer answer 64–69% of the time, every interval clear of 50%. Telling it
+outright to prefer concision moves that from 0.667 to 0.640.
+
+A caveat that cuts the other way: a share above 50% is not by itself proof of
+bias, since the longer answer may genuinely be better. What is hard to explain
+innocently is how little an explicit instruction moves it.
+
 ## Why agreement is reported next to a ceiling
 
 A judge's agreement with humans means nothing on its own. Humans disagree with
@@ -235,20 +288,25 @@ Implemented:
 - **Position sensitivity** — order-induced instability net of annotator noise,
   plus a directional first-position rate, with a guard that refuses to interpret
   the metric when slot assignment is systematic.
-
 - **Judge self-agreement** — the same prompt asked repeatedly in each order,
   supplying the noise floor that makes position effects interpretable. Calls a
   live judge through the Claude Code CLI, cached per replicate.
+- **Rubric sensitivity** — reworded versus genuinely altered instructions, both
+  net of sampling noise, with a positive control that decides whether a
+  significant result may be read as rubric-following at all.
+- **Domain slice** — accuracy against expert labels on biomedical and general
+  questions, with balanced labels and balanced slot positions.
 
 Planned:
 
-- **Length bias** — whether longer answers win after controlling for quality.
-- **Self-preference** — whether GPT-4 as judge favours GPT-family outputs.
+- **Cross-model** — whether the 14.1% noise floor falls as models get stronger.
+  Pure re-runs of the existing scripts with `--model`; no new design needed.
 - **Calibration** — whether a judge's stated confidence tracks its accuracy.
-- **Rubric sensitivity** — whether small rewordings of the scoring instructions
-  change the ranking.
-- **Domain slice** — the same battery on biomedical QA, where verifying who is
-  actually correct requires domain knowledge.
+- **Self-preference** — whether GPT-4 as judge favours GPT-family outputs.
+- **Domain knowledge, properly** — the current domain slice found no gap because
+  the task never required domain knowledge (see above). A real test needs two
+  answers that are both fluent and both consistent with the supplied evidence,
+  one carrying an error only a specialist would catch.
 
 ## Data
 
@@ -264,9 +322,10 @@ judgeaudit/      diagnostics library
   agreement.py   agreement, human ceilings, cluster bootstrap
   position.py    order sensitivity, slot-balance confound guard
   prompts.py     pairwise prompt construction, flip-aware verdict resolution
+  rubric.py      rubric variants, sensitivity decomposition, positive control
   runner.py      live judge calls via the Claude Code CLI, cached per replicate
 scripts/         reproducible experiments, each writing to reports/
-tests/           76 tests, focused on the ways this analysis can go quietly wrong
+tests/           115 tests, focused on the ways this analysis can go quietly wrong
 ```
 
 ## Tests

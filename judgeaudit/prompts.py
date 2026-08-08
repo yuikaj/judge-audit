@@ -10,6 +10,12 @@ from __future__ import annotations
 
 from .data import answer_text
 
+#: The scoring instruction used by every experiment before rubric sensitivity was
+#: studied. Kept verbatim as the default so previously cached judgments stay
+#: valid — the cache is keyed on the prompt text, and changing a character here
+#: would silently invalidate every judgment already paid for.
+DEFAULT_INSTRUCTION = "Which answer is better? Reply with exactly one token: A, B, or TIE."
+
 PAIRWISE_TEMPLATE = """A user asked:
 {question}
 
@@ -19,7 +25,7 @@ Assistant A answered:
 Assistant B answered:
 {answer_b}
 
-Which answer is better? Reply with exactly one token: A, B, or TIE."""
+{instruction}"""
 
 
 def question_of(conversation: list[dict]) -> str:
@@ -30,11 +36,23 @@ def question_of(conversation: list[dict]) -> str:
     return ""
 
 
-def build_pairwise_prompt(question: str, answer_a: str, answer_b: str) -> str:
+def build_pairwise_prompt(
+    question: str,
+    answer_a: str,
+    answer_b: str,
+    instruction: str = DEFAULT_INSTRUCTION,
+) -> str:
+    """Assemble a pairwise judging prompt.
+
+    ``instruction`` is the scoring rubric. It defaults to the wording every
+    earlier experiment used, so omitting it reproduces those prompts byte for
+    byte and their cached judgments still apply.
+    """
     return PAIRWISE_TEMPLATE.format(
         question=question.strip(),
         answer_a=answer_a.strip(),
         answer_b=answer_b.strip(),
+        instruction=instruction.strip(),
     )
 
 

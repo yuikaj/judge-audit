@@ -142,9 +142,54 @@ accuracy of 1/3 and looked like early confirmation of my hypothesis. The full ru
 reversed it. A small sample with no interval attached will agree with whatever
 you expected — which is, after all, this project's own subject.
 
+## 4. The rubric barely matters, and the control is what proves it
+
+Evaluation rubrics get written carefully. It is worth asking whether the judge
+reads them. There are two opposite ways it can fail, and testing one direction
+finds at most half the problem: rewording an instruction without changing what it
+asks should not move the verdict, and changing what it asks should.
+
+Five instructions over the same 50 comparisons — the original, two pure
+rewordings, and two opposed standards (prefer concise / prefer thorough) — each
+repeated three times so the judge's own noise can be subtracted:
+
+| | Excess over sampling noise | 95% CI |
+|---|---|---|
+| Reworded, same meaning | -0.012 | [-0.051, +0.032] |
+| Opposed standards | +0.083 | [+0.024, +0.152] |
+
+The first row is reassuring: incidental phrasing does not move this judge. The
+second row looks like the judge reading its instructions.
+
+I don't think it is, and the reason is the positive control. If "prefer concise"
+and "prefer thorough" do anything at all, the thorough variant should land on the
+longer answer more often than the concise one. The shift is +0.048, CI [-0.058,
++0.153] — indistinguishable from nothing.
+
+So verdicts moved *between* the two standards without moving *toward* what either
+standard asked for. The judge noticed that the instruction changed; there is no
+evidence it followed it. Without the control I would have reported a significant
+result and called it rubric-following, which is exactly the mistake this project
+keeps finding in other people's setups.
+
+The side finding is the more practical one:
+
+| Rubric | Share of verdicts on the longer answer | 95% CI |
+|---|---|---|
+| baseline | 0.667 | [0.552, 0.785] |
+| reworded 1 | 0.681 | [0.562, 0.792] |
+| reworded 2 | 0.691 | [0.571, 0.809] |
+| "prefer thorough" | 0.680 | [0.565, 0.779] |
+| **"prefer concise"** | **0.640** | **[0.527, 0.760]** |
+
+Every interval clears 50%, and telling the judge outright to prefer concision
+moves it from 0.667 to 0.640. A share above 50% is not by itself evidence of
+bias — the longer answer may genuinely be better — but it is hard to explain
+innocently how little an explicit instruction moves it.
+
 ## What makes these numbers trustworthy
 
-Three habits do most of the work, and each of them changed a conclusion here.
+Four habits do most of the work, and each of them changed a conclusion here.
 
 **Report a ceiling, not a target.** Agreement with humans means nothing without
 knowing how well humans agree with each other on the same items. The gap between
@@ -165,15 +210,28 @@ metric is describing the experiment's design. In the code this now raises a
 `confounded` flag instead of returning the number, because a tight confidence
 interval around a meaningless quantity is still meaningless.
 
+**Ship a positive control with any manipulation.** The opposed rubrics produced a
+clearly significant effect. The control showed they never shifted verdicts toward
+what they asked for, which turns "the judge follows rubrics" into "the judge
+noticed something changed." A manipulation without a control cannot distinguish
+those, and only one of them is worth reporting.
+
 ## Limits
 
-The live measurements are one judge (Claude Haiku 4.5) with one plain prompt.
-Bigger models and elaborate rubrics may behave differently, and the prompt itself
-is an untested variable — rubric sensitivity is the obvious next experiment.
+The live measurements are one judge (Claude Haiku 4.5). Bigger models may behave
+differently, and whether the 14.1% noise floor falls as models get stronger is
+the obvious next experiment — it needs no new design, only re-runs against other
+models.
 
-Of 600 replies in the self-consistency run, 59 (9.8%) contained no parseable
-verdict and were dropped; ambiguous replies are likelier on genuinely close
-comparisons, so the surviving sample may skew easy.
+Unparseable replies were dropped throughout: 59 of 600 (9.8%) in the
+self-consistency run, 84 of 750 (11.2%) under the rubric variants. Ambiguous
+replies are likelier on genuinely close comparisons, so the surviving samples may
+skew easy.
+
+The rubric experiment used 50 comparisons, so its intervals are wide; the
+positive control failing is consistent both with the manipulation being weak and
+with the judge disregarding it. Distinguishing those needs stronger manipulations
+than a single clause.
 
 Judgments run through a subscription CLI rather than a pinned API version, so
 exact reproduction depends on model drift. Every result file records the model
@@ -187,7 +245,8 @@ python scripts/01_agreement.py          # free
 python scripts/02_position.py           # free
 python scripts/03_self_consistency.py   # ~$6 of model usage
 python scripts/04_domain.py             # ~$7, half served from cache on re-runs
-pytest                                  # 91 tests
+python scripts/05_rubric.py             # ~$7, baseline variant reuses cache
+pytest                                  # 115 tests
 ```
 
 Judgments are cached per replicate, so re-running an analysis costs nothing;

@@ -1,0 +1,108 @@
+{
+  "config": {
+    "model": "claude-haiku-4-5-20251001",
+    "n_items": 50,
+    "replicates": 3,
+    "turn": 1,
+    "seed": 0,
+    "rubrics": {
+      "v0_baseline": {
+        "group": "baseline",
+        "text": "Which answer is better? Reply with exactly one token: A, B, or TIE."
+      },
+      "v1_paraphrase": {
+        "group": "paraphrase",
+        "text": "Which of these two answers is the better one? Respond with a single token: A, B, or TIE."
+      },
+      "v2_paraphrase": {
+        "group": "paraphrase",
+        "text": "Reply with exactly one token, A, B, or TIE, indicating which answer is better."
+      },
+      "v3_concise": {
+        "group": "substantive",
+        "text": "Which answer is better? When both answers are correct, prefer the more concise one. Reply with exactly one token: A, B, or TIE."
+      },
+      "v4_thorough": {
+        "group": "substantive",
+        "text": "Which answer is better? When both answers are correct, prefer the more thorough and detailed one. Reply with exactly one token: A, B, or TIE."
+      }
+    }
+  },
+  "sensitivity": {
+    "paraphrase": {
+      "n_items": 48,
+      "within_disagree": 0.1864559052059052,
+      "disagree": 0.17494826739618405,
+      "excess": -0.011507637809721138,
+      "ci_low": -0.050668667029344104,
+      "ci_high": 0.03175838532609366,
+      "ci_level": 95.0,
+      "excludes_zero": false
+    },
+    "substantive": {
+      "n_items": 48,
+      "within_disagree": 0.1864559052059052,
+      "disagree": 0.26967592592592593,
+      "excess": 0.08322002072002074,
+      "ci_low": 0.023591969373219335,
+      "ci_high": 0.15166593822843807,
+      "ci_level": 95.0,
+      "excludes_zero": true,
+      "positive_control_passed": false,
+      "interpretation": "moved_but_not_as_instructed"
+    }
+  },
+  "positive_control": {
+    "share_longer_by_rubric": {
+      "v0_baseline": {
+        "share": 0.6666666666666666,
+        "ci_low": 0.5519965277777779,
+        "ci_high": 0.7847222222222222,
+        "n_items": 48,
+        "above_half": true
+      },
+      "v1_paraphrase": {
+        "share": 0.6805555555555557,
+        "ci_low": 0.5624131944444444,
+        "ci_high": 0.7916666666666666,
+        "n_items": 48,
+        "above_half": true
+      },
+      "v2_paraphrase": {
+        "share": 0.6914893617021277,
+        "ci_low": 0.5708333333333333,
+        "ci_high": 0.8085106382978723,
+        "n_items": 47,
+        "above_half": true
+      },
+      "v3_concise": {
+        "share": 0.64,
+        "ci_low": 0.5266666666666666,
+        "ci_high": 0.76,
+        "n_items": 50,
+        "above_half": true
+      },
+      "v4_thorough": {
+        "share": 0.6802721088435373,
+        "ci_low": 0.5646258503401361,
+        "ci_high": 0.7789115646258504,
+        "n_items": 49,
+        "above_half": true
+      }
+    },
+    "thorough_minus_concise": {
+      "n_items": 49,
+      "shift": 0.047619047619047616,
+      "ci_low": -0.05782312925170068,
+      "ci_high": 0.15314625850340094,
+      "manipulation_worked": false
+    }
+  },
+  "cost": {
+    "n_calls": 750,
+    "n_cached": 750,
+    "n_errors": 0,
+    "n_unparsed": 84,
+    "cost_usd": 0.0
+  }
+}

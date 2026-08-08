@@ -9,11 +9,40 @@ manufacture a position effect out of nothing.
 import pytest
 
 from judgeaudit.prompts import (
+    DEFAULT_INSTRUCTION,
     build_pairwise_prompt,
     prompt_from_record,
     question_of,
     resolve_verdict,
 )
+
+
+class TestDefaultInstructionIsFrozen:
+    """The cache is keyed on prompt text, so this string is load-bearing.
+
+    Every judgment paid for so far was produced under exactly this wording.
+    Changing a character would not fail loudly; it would silently invalidate the
+    cache and quietly re-bill every experiment.
+    """
+
+    def test_exact_wording(self):
+        assert DEFAULT_INSTRUCTION == (
+            "Which answer is better? Reply with exactly one token: A, B, or TIE."
+        )
+
+    def test_is_the_default_of_build_pairwise_prompt(self):
+        explicit = build_pairwise_prompt("q", "a", "b", instruction=DEFAULT_INSTRUCTION)
+        implicit = build_pairwise_prompt("q", "a", "b")
+        assert explicit == implicit
+
+    def test_prompt_from_record_uses_it(self):
+        rec = {
+            "conversation_a": [{"role": "user", "content": "q"},
+                               {"role": "assistant", "content": "a"}],
+            "conversation_b": [{"role": "user", "content": "q"},
+                               {"role": "assistant", "content": "b"}],
+        }
+        assert prompt_from_record(rec).endswith(DEFAULT_INSTRUCTION)
 
 
 def _record():

@@ -9,7 +9,7 @@ help:
 	@echo "  make test      run the test suite"
 	@echo "  make demo      the two experiments that cost nothing (~2 min)"
 	@echo "  make free      alias for demo"
-	@echo "  make paid      the live-judge experiments (~\$$13 of model usage)"
+	@echo "  make paid      the live-judge experiments (~\$$20 of model usage)"
 	@echo "  make figures   re-render README figures from reports/*.json"
 	@echo "  make all       everything, then figures"
 	@echo ""
@@ -33,6 +33,8 @@ paid:
 	$(PYTHON) scripts/03_self_consistency.py --n-items 100 --replicates 3
 	@echo
 	$(PYTHON) scripts/04_domain.py --n-items 100 --replicates 2
+	@echo
+	$(PYTHON) scripts/05_rubric.py --n-items 50 --replicates 3
 
 figures:
 	$(PYTHON) scripts/make_figures.py

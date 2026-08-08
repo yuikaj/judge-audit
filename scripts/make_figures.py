@@ -250,11 +250,90 @@ def fig_domain(t: dict, path: Path) -> None:
     plt.close(fig)
 
 
+def fig_rubric(t: dict, path: Path) -> None:
+    """Forest plot: reworded rubrics versus rubrics that change the standard."""
+    d = _load("05_rubric.json")["sensitivity"]
+    rows = [
+        ("Reworded,\nsame meaning", d["paraphrase"]),
+        ("Opposed\nstandards", d["substantive"]),
+    ]
+
+    fig, ax = plt.subplots(figsize=(7.6, 2.5), dpi=160)
+    for i, (label, s) in enumerate(rows):
+        y = len(rows) - 1 - i
+        ax.plot([s["ci_low"], s["ci_high"]], [y, y], color=t["judge"],
+                linewidth=2, solid_capstyle="round", zorder=3)
+        ax.plot([s["excess"]], [y], marker="o", markersize=9, color=t["judge"],
+                markeredgecolor=t["surface"], markeredgewidth=2, zorder=4)
+        ax.text(s["ci_high"] + 0.006, y,
+                f"{s['excess']:+.3f}  [{s['ci_low']:+.3f}, {s['ci_high']:+.3f}]",
+                va="center", ha="left", color=t["ink"], fontsize=9.5)
+
+    ax.axvline(0, color=t["axis"], linewidth=1, zorder=1)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r[0] for r in reversed(rows)], fontsize=10)
+    ax.set_ylim(-0.55, 1.55)
+    ax.set_xlim(-0.09, 0.30)
+    ax.set_xlabel("Extra disagreement beyond the judge's own sampling noise",
+                  color=t["ink2"], fontsize=10)
+    ax.xaxis.grid(True, color=t["grid"], linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title("Rewording the rubric changes nothing; changing it does",
+                 color=t["ink"], fontsize=12, pad=14, loc="left")
+    _style(fig, [ax], t)
+    fig.tight_layout()
+    fig.savefig(path, facecolor=t["surface"])
+    plt.close(fig)
+
+
+def fig_length(t: dict, path: Path) -> None:
+    """The instruction to prefer concision barely moves the judge."""
+    shares = _load("05_rubric.json")["positive_control"]["share_longer_by_rubric"]
+    order = [
+        ("v0_baseline", "baseline"),
+        ("v1_paraphrase", "reworded 1"),
+        ("v2_paraphrase", "reworded 2"),
+        ("v4_thorough", "“prefer thorough”"),
+        ("v3_concise", "“prefer concise”"),
+    ]
+    rows = [(lbl, shares[k]) for k, lbl in order if shares.get(k, {}).get("n_items")]
+
+    fig, ax = plt.subplots(figsize=(7.6, 3.2), dpi=160)
+    for i, (label, s) in enumerate(rows):
+        y = len(rows) - 1 - i
+        ax.plot([s["ci_low"], s["ci_high"]], [y, y], color=t["judge"],
+                linewidth=2, solid_capstyle="round", zorder=3)
+        ax.plot([s["share"]], [y], marker="o", markersize=9, color=t["judge"],
+                markeredgecolor=t["surface"], markeredgewidth=2, zorder=4)
+        ax.text(s["ci_high"] + 0.008, y, f"{s['share']:.3f}",
+                va="center", ha="left", color=t["ink"], fontsize=9.5)
+
+    ax.axvline(0.5, color=t["axis"], linewidth=1, zorder=1)
+    ax.text(0.5, len(rows) - 0.42, " no preference", color=t["muted"], fontsize=9,
+            ha="left", va="center")
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r[0] for r in reversed(rows)], fontsize=10)
+    ax.set_ylim(-0.55, len(rows) - 0.45)
+    ax.set_xlim(0.44, 0.92)
+    ax.set_xlabel("Share of verdicts landing on the longer answer",
+                  color=t["ink2"], fontsize=10)
+    ax.xaxis.grid(True, color=t["grid"], linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title("Asking for concision moves the judge by 0.03",
+                 color=t["ink"], fontsize=12, pad=14, loc="left")
+    _style(fig, [ax], t)
+    fig.tight_layout()
+    fig.savefig(path, facecolor=t["surface"])
+    plt.close(fig)
+
+
 FIGURES_SPEC = [
     ("01-agreement", fig_agreement),
     ("02-position", fig_position),
     ("03-noise-vs-position", fig_noise_vs_position),
     ("04-domain", fig_domain),
+    ("05-rubric", fig_rubric),
+    ("06-length", fig_length),
 ]
 
 
