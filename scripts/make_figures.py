@@ -1,0 +1,272 @@
+"""Render the figures for the README from the experiment outputs.
+
+    python scripts/make_figures.py
+
+Every number is read from ``reports/*.json`` rather than typed in, so a figure
+can never drift from the run that produced it. Each figure is rendered twice,
+light and dark, and the README serves them through a ``<picture>`` element.
+
+Palette: slots 1 and 2 of the validated categorical set (blue, orange), which
+pass all six checks in both modes. Humans are blue and the judge is orange
+throughout — colour follows the entity, never the position in a chart.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORTS = ROOT / "reports"
+FIGURES = REPORTS / "figures"
+
+THEMES = {
+    "light": {
+        "surface": "#fcfcfb",
+        "ink": "#0b0b0b",
+        "ink2": "#52514e",
+        "muted": "#898781",
+        "grid": "#e1e0d9",
+        "axis": "#c3c2b7",
+        "human": "#2a78d6",
+        "judge": "#eb6834",
+    },
+    "dark": {
+        "surface": "#1a1a19",
+        "ink": "#ffffff",
+        "ink2": "#c3c2b7",
+        "muted": "#898781",
+        "grid": "#2c2c2a",
+        "axis": "#383835",
+        "human": "#3987e5",
+        "judge": "#d95926",
+    },
+}
+
+
+def _load(name: str) -> dict:
+    return json.loads((REPORTS / name).read_text())
+
+
+def _style(fig, axes, t: dict) -> None:
+    """Recessive chrome: hairline grid, no top/right spines, muted ticks."""
+    fig.patch.set_facecolor(t["surface"])
+    for ax in axes:
+        ax.set_facecolor(t["surface"])
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        for side in ("left", "bottom"):
+            ax.spines[side].set_color(t["axis"])
+            ax.spines[side].set_linewidth(0.8)
+        ax.tick_params(colors=t["muted"], labelsize=9, length=3, width=0.8)
+        for lbl in list(ax.get_xticklabels()) + list(ax.get_yticklabels()):
+            lbl.set_color(t["ink2"])
+
+
+def fig_agreement(t: dict, path: Path) -> None:
+    """Slope chart: the judge's apparent advantage inverts under a fair comparison."""
+    d = _load("01_agreement.json")
+    naive_j = d["framing_1_naive"]["judge_vs_human_majority"]["cohen_kappa"]
+    naive_h = d["framing_1_naive"]["human_pairwise_ceiling"]["median_cohen_kappa"]
+    m = d["framing_2_matched"]["showdown"]
+    fair_h, fair_j = m["human"]["cohen_kappa"], m["judge"]["cohen_kappa"]
+    boot = d["framing_3_with_uncertainty"]
+
+    fig, ax = plt.subplots(figsize=(7.6, 4.4), dpi=160)
+    x = [0, 1]
+
+    for label, vals, color in (
+        ("Humans", [naive_h, fair_h], t["human"]),
+        ("GPT-4 judge", [naive_j, fair_j], t["judge"]),
+    ):
+        ax.plot(x, vals, color=color, linewidth=2, marker="o",
+                markersize=8, markeredgecolor=t["surface"], markeredgewidth=2,
+                label=label, zorder=3)
+        ax.annotate(f"{vals[0]:.3f}", (x[0], vals[0]), textcoords="offset points",
+                    xytext=(-12, 0), ha="right", va="center",
+                    color=t["ink"], fontsize=10)
+        ax.annotate(f"{vals[1]:.3f}", (x[1], vals[1]), textcoords="offset points",
+                    xytext=(12, 0), ha="left", va="center",
+                    color=t["ink"], fontsize=10)
+
+    ax.set_xlim(-0.42, 1.42)
+    ax.set_xticks(x)
+    ax.set_xticklabels([
+        "Judge vs majority vote,\nhumans vs each other",
+        "Both vs identical\nleave-one-out consensus",
+    ])
+    ax.set_ylabel("Cohen's κ", color=t["ink2"], fontsize=10)
+    ax.yaxis.grid(True, color=t["grid"], linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title(
+        "Correcting one asymmetry reverses the conclusion",
+        color=t["ink"], fontsize=13, pad=14, loc="left",
+    )
+    ax.text(
+        0, 1.005,
+        f"Fair-comparison gap {boot['kappa_gap']:+.3f}, "
+        f"95% CI [{boot['ci_low']:+.3f}, {boot['ci_high']:+.3f}] — "
+        "judge and human are indistinguishable",
+        transform=ax.transAxes, color=t["muted"], fontsize=9, va="bottom",
+    )
+    leg = ax.legend(frameon=False, loc="lower right", fontsize=10)
+    for txt in leg.get_texts():
+        txt.set_color(t["ink2"])
+
+    _style(fig, [ax], t)
+    fig.tight_layout()
+    fig.savefig(path, facecolor=t["surface"])
+    plt.close(fig)
+
+
+def fig_position(t: dict, path: Path) -> None:
+    """Forest plot: order-induced instability, humans versus a live judge."""
+    human = _load("02_position.json")["human_order_instability"]["paired"]
+    judge = _load("03_self_consistency.json")["decomposition"]
+
+    fig, ax = plt.subplots(figsize=(7.6, 2.5), dpi=160)
+    rows = [
+        ("Humans", human, t["human"]),
+        ("Haiku 4.5 as judge", judge, t["judge"]),
+    ]
+    for i, (label, d, color) in enumerate(rows):
+        y = len(rows) - 1 - i
+        ax.plot([d["ci_low"], d["ci_high"]], [y, y], color=color,
+                linewidth=2, solid_capstyle="round", zorder=3)
+        ax.plot([d["excess_from_order"]], [y], marker="o", markersize=9,
+                color=color, markeredgecolor=t["surface"], markeredgewidth=2,
+                zorder=4)
+        ax.text(d["ci_high"] + 0.008, y,
+                f"{d['excess_from_order']:+.3f}  [{d['ci_low']:+.3f}, {d['ci_high']:+.3f}]",
+                va="center", ha="left", color=t["ink"], fontsize=9.5)
+
+    ax.axvline(0, color=t["axis"], linewidth=1, zorder=1)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r[0] for r in reversed(rows)], fontsize=10)
+    ax.set_ylim(-0.55, 1.55)  # keep two rows close rather than stretched apart
+    ax.set_xlabel("Extra disagreement caused by flipping the order",
+                  color=t["ink2"], fontsize=10)
+    ax.set_xlim(-0.10, 0.26)  # headroom so the widest annotation is not clipped
+    ax.xaxis.grid(True, color=t["grid"], linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title(
+        "Presentation order moves the judge, not the humans",
+        color=t["ink"], fontsize=13, pad=14, loc="left",
+    )
+    _style(fig, [ax], t)
+    fig.tight_layout()
+    fig.savefig(path, facecolor=t["surface"])
+    plt.close(fig)
+
+
+def fig_noise_vs_position(t: dict, path: Path) -> None:
+    """The headline: re-asking moves the judge more than reordering does."""
+    d = _load("03_self_consistency.json")["decomposition"]
+    noise = d["within_disagree"]
+    position = d["excess_from_order"]
+
+    fig, ax = plt.subplots(figsize=(7.6, 2.5), dpi=160)
+    labels = ["Sampling noise\n(same prompt, same order)", "Position effect\n(order flipped)"]
+    values = [noise, position]
+    # One measure, one colour: these are two parts of the same judge's behaviour,
+    # not two competing entities. Thin bars — saturated fill belongs on small
+    # marks, never on heavy blocks.
+    bars = ax.barh(labels[::-1], values[::-1], height=0.32, color=t["judge"], zorder=3)
+    bars[0].set_alpha(0.45)  # position effect recedes; noise is the story
+
+    for rect, val in zip(bars, values[::-1]):
+        ax.text(val + 0.004, rect.get_y() + rect.get_height() / 2,
+                f"{val:.3f}", va="center", ha="left",
+                color=t["ink"], fontsize=11)
+
+    ax.set_xlim(0, max(values) * 1.35)
+    ax.set_ylim(-0.6, 1.6)
+    ax.set_xlabel("Share of comparisons where the verdict changes",
+                  color=t["ink2"], fontsize=10)
+    ax.xaxis.grid(True, color=t["grid"], linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title(
+        f"Re-asking flips {noise / position:.1f}× more verdicts than reordering",
+        color=t["ink"], fontsize=13, pad=14, loc="left",
+    )
+    _style(fig, [ax], t)
+    fig.tight_layout()
+    fig.savefig(path, facecolor=t["surface"])
+    plt.close(fig)
+
+
+def fig_domain(t: dict, path: Path) -> None:
+    """Forest plot: accuracy by domain against a 50% chance baseline."""
+    d = _load("04_domain.json")
+    gap = d["gap"]
+    rows = [
+        ("General knowledge\n(BoolQ)", d["per_domain"]["general"]),
+        ("Biomedical\n(PubMedQA)", d["per_domain"]["biomedical"]),
+    ]
+
+    fig, ax = plt.subplots(figsize=(7.6, 2.5), dpi=160)
+    for i, (label, s) in enumerate(rows):
+        y = len(rows) - 1 - i
+        ax.plot([s["ci_low"], s["ci_high"]], [y, y], color=t["judge"],
+                linewidth=2, solid_capstyle="round", zorder=3)
+        ax.plot([s["accuracy"]], [y], marker="o", markersize=9, color=t["judge"],
+                markeredgecolor=t["surface"], markeredgewidth=2, zorder=4)
+        ax.text(s["ci_high"] + 0.008, y,
+                f"{s['accuracy']:.3f}  [{s['ci_low']:.3f}, {s['ci_high']:.3f}]",
+                va="center", ha="left", color=t["ink"], fontsize=9.5)
+
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r[0] for r in reversed(rows)], fontsize=10)
+    ax.set_ylim(-0.55, 1.55)
+    ax.set_xlabel("Accuracy at telling a supported conclusion from a contradicted one",
+                  color=t["ink2"], fontsize=10)
+    ax.set_xlim(0.44, 1.14)
+    ax.xaxis.grid(True, color=t["grid"], linewidth=0.8)
+    ax.set_axisbelow(True)
+
+    ax.axvline(0.5, color=t["axis"], linewidth=1, zorder=1)
+    # Anchored inside the axes, not above it: a data-coordinate label past the
+    # top row silently expands the y-range and wrecks the layout.
+    ax.text(0.5, 1.42, " chance", color=t["muted"], fontsize=9,
+            ha="left", va="center")
+
+    ax.set_title(
+        "No domain gap, because the task never needed domain knowledge",
+        color=t["ink"], fontsize=12, pad=14, loc="left",
+    )
+    ax.text(
+        0, 1.005,
+        f"general − biomedical {gap['general_minus_biomedical']:+.3f}, "
+        f"95% CI [{gap['ci_low']:+.3f}, {gap['ci_high']:+.3f}]",
+        transform=ax.transAxes, color=t["muted"], fontsize=9, va="bottom",
+    )
+    _style(fig, [ax], t)
+    fig.tight_layout()
+    fig.savefig(path, facecolor=t["surface"])
+    plt.close(fig)
+
+
+FIGURES_SPEC = [
+    ("01-agreement", fig_agreement),
+    ("02-position", fig_position),
+    ("03-noise-vs-position", fig_noise_vs_position),
+    ("04-domain", fig_domain),
+]
+
+
+def main() -> None:
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    plt.rcParams["font.family"] = ["DejaVu Sans"]
+    for name, fn in FIGURES_SPEC:
+        for mode, theme in THEMES.items():
+            path = FIGURES / f"{name}-{mode}.png"
+            fn(theme, path)
+            print(f"wrote {path.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

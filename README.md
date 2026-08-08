@@ -7,12 +7,29 @@ whether that judge is any good is not. This project measures the judge itself,
 against public datasets that carry human labels, and reports the result with the
 uncertainty attached.
 
+**[Read the write-up →](FINDINGS.md)**
+
+```bash
+make install
+make demo     # the two experiments that cost nothing, ~2 min
+make test     # 91 tests
+```
+
+**Headline:** the judge changes its verdict on 14.1% of comparisons when asked
+the identical question a second time — nearly three times the position-bias
+effect the field spends its mitigation budget on.
+
 ## The finding that motivated the project
 
 MT-Bench ships both GPT-4's pairwise verdicts and 3.3k human verdicts over the
 same comparisons. Asking "does GPT-4 agree with humans as well as humans agree
 with each other?" gives three different answers depending on how carefully the
 question is posed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="reports/figures/01-agreement-dark.png">
+  <img alt="Slope chart: under the common framing GPT-4 scores kappa 0.593 against humans' 0.440; under a matched leave-one-out comparison humans reach 0.663 and GPT-4 0.641, reversing the ranking." src="reports/figures/01-agreement-light.png">
+</picture>
 
 | Framing | Human κ | GPT-4 κ | Reading |
 |---|---|---|---|
@@ -52,6 +69,11 @@ python scripts/01_agreement.py --n-boot 2000
 
 Swapping which answer is shown first should not change who wins. For human
 annotators, it does not:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="reports/figures/02-position-dark.png">
+  <img alt="Forest plot: extra disagreement caused by flipping presentation order is -0.017 with CI crossing zero for humans, and +0.051 with CI [+0.011, +0.097] for the judge." src="reports/figures/02-position-light.png">
+</picture>
 
 | Measurement | Result |
 |---|---|
@@ -104,6 +126,11 @@ model. Sampling noise is roughly three times larger than the position effect
 everyone worries about. A judge that flips one verdict in seven on re-ask will
 not be fixed by randomising presentation order.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="reports/figures/03-noise-vs-position-dark.png">
+  <img alt="Bar chart: sampling noise changes the verdict on 14.1% of comparisons versus 5.1% for the position effect, a 2.8-fold difference." src="reports/figures/03-noise-vs-position-light.png">
+</picture>
+
 This also reframes the 15.8%: much of it was probably never position bias. That
 inference is suggestive rather than established, since the 15.8% belongs to GPT-4
 and the decomposition here was measured on Haiku.
@@ -145,6 +172,11 @@ label supports. Labels and slot positions are both balanced, so chance is 50%.
 The hypothesis was that the judge would hold up on general knowledge and fail on
 biomedicine. It did not, and it survived a rebuild designed to give it every
 chance to.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="reports/figures/04-domain-dark.png">
+  <img alt="Forest plot: accuracy 0.873 on general knowledge and 0.906 on biomedical questions, both far above the 50% chance line, with overlapping confidence intervals." src="reports/figures/04-domain-light.png">
+</picture>
 
 | Domain | Accuracy | 95% CI |
 |---|---|---|

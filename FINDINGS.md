@@ -1,0 +1,194 @@
+# Auditing the judge
+
+*What a careful look at LLM-as-a-judge reliability actually shows, and which
+number the field is watching too closely.*
+
+Wei (Violet) Jiang · [judge-audit](https://github.com/yuikaj/judge-audit)
+
+---
+
+Using a language model to score another model's output has become routine. Model
+cards cite it, leaderboards run on it, and post-training pipelines optimise
+against it. What has not become routine is asking whether the judge is any good.
+
+The question is awkward because it is recursive: grading the grader seems to
+require a grader. But it does not, quite. Two public datasets — MT-Bench, which
+ships GPT-4's pairwise verdicts alongside 3,355 human verdicts over the same
+comparisons, and expert-labelled QA sets where correctness is not a matter of
+taste — are enough to measure several things a judge can get wrong.
+
+Three findings follow. The first is a caution about how these comparisons are
+usually framed. The second is, I think, the one that matters. The third is a
+result that went against my hypothesis, which I am reporting because it did.
+
+## 1. "The judge agrees with humans as well as humans do" is an artifact
+
+The standard reassurance about LLM judges is that their agreement with human
+raters approaches human-human agreement. On MT-Bench, that reassurance
+reproduces easily. GPT-4 reaches Cohen's κ of 0.593 against the human majority
+verdict; human annotators, compared with one another, manage 0.440. The judge
+appears to clear the human ceiling comfortably.
+
+The comparison is rigged, though not on purpose. The judge is scored against an
+*aggregated majority verdict*, while each human is scored against *another single
+human*. Majority votes are smoothed by aggregation; individual annotators are
+not. The judge is being graded against a quieter target.
+
+Score both sides the same way — each human held out and compared against the
+consensus of the others, the judge compared against those identical labels — and
+the ranking inverts:
+
+| | Humans | GPT-4 |
+|---|---|---|
+| Common framing | 0.440 | **0.593** |
+| Matched framing | **0.663** | 0.641 |
+
+And then, because the 2,155 leave-one-out comparisons are not independent — the
+same question contributes one row per annotator — the difference needs an
+interval that resamples *questions* rather than rows. It comes out at -0.022,
+95% CI [-0.061, +0.016].
+
+So the defensible statement is neither "the judge beats humans" nor "the judge is
+worse." It is that **this data cannot distinguish GPT-4 from a single human
+annotator**, and that the widely repeated stronger claim is an artifact of an
+asymmetric comparison.
+
+Worth noting how thin the usual ceiling is, too. MT-Bench averages 1.85
+annotators per comparison, so only three annotator pairs share enough items to
+compare directly. A headline number resting on three pairs deserves more scrutiny
+than it usually gets.
+
+## 2. Everyone is watching position bias. Sampling noise is three times bigger.
+
+Position bias — a judge preferring whichever answer it sees first — is the
+best-known failure mode, and there is a small industry of mitigations for it:
+randomise the order, run both orders, average.
+
+MT-Bench marks 15.8% of GPT-4's verdicts as self-contradictory across
+presentation orders. That number gets quoted. It should not be, at least not on
+its own, because the dataset never asks the judge the same question twice in the
+*same* order. Without that baseline, an unstable judge and a position-sensitive
+judge are indistinguishable.
+
+So I measured the baseline. Asking a live judge (Claude Haiku 4.5) 100
+comparisons three times in each order, and applying the same decomposition used
+for the human annotators:
+
+| | Humans | Judge |
+|---|---|---|
+| Disagreement within one order | 0.353 | 0.141 |
+| Disagreement across orders | 0.336 | 0.192 |
+| Excess attributable to order | -0.017, CI [-0.060, +0.030] | **+0.051, CI [+0.011, +0.097]** |
+
+Two things fall out.
+
+Position bias is real for the judge and undetectable for humans. Humans, on this
+evidence, simply do not care which answer came first — the cross-order
+disagreement is no higher than the disagreement between two people who saw the
+*same* order.
+
+But the judge changes its verdict on **14.1% of comparisons with nothing changed
+at all**. Same prompt, same order, same model. That is nearly three times the
+position effect.
+
+This reorders the priorities. Randomising presentation order addresses the
+smaller problem. A judge that flips one verdict in seven on a re-ask needs
+repeated sampling and an explicit stability threshold, and a leaderboard built on
+single-shot judgments carries noise that no amount of order-balancing removes.
+
+It also casts the famous 15.8% in a different light: much of it was probably
+never position bias. I want to be careful here — the 15.8% is GPT-4 and my
+decomposition is Haiku, so that is an inference, not a result.
+
+## 3. A negative result: the judge did not fail on biomedicine
+
+Preference data can only ask whether a judge agrees with people. Expert-labelled
+QA allows a better question: is the judge *right*?
+
+I built a contrastive test. Each item pairs two answers that are textually
+identical except for their conclusion — same evidence, same length, same style —
+one of which the expert label supports. Labels are balanced 50/50 so a judge with
+a standing preference for "yes" scores at chance, and every item is judged in
+both slot arrangements so position bias cannot be converted into apparent
+accuracy. Biomedical items come from PubMedQA; BoolQ supplies a general-knowledge
+control.
+
+I expected the judge to hold up on general knowledge and fall apart on
+biomedicine. It did not:
+
+| Domain | Accuracy | 95% CI |
+|---|---|---|
+| General (BoolQ) | 0.873 | [0.812, 0.922] |
+| Biomedical (PubMedQA) | 0.906 | [0.854, 0.953] |
+| Difference | -0.033 | [-0.108, +0.042] |
+
+My first version of this test was genuinely flawed: it used PubMedQA's
+`long_answer`, which is the experts' own written conclusion and states its
+direction in plain language. A judge could score well by noticing which way the
+paragraph leaned, without knowing any biology. I rebuilt it on the raw abstract
+sections, from which the conclusion has to be derived — and the result moved from
+-0.034 to -0.033.
+
+The honest reading is not that the judge is domain-robust. It is that **the task
+was never domain-sensitive**. Deciding whether a stated conclusion follows from
+evidence placed directly in front of you is a consistency check, and consistency
+checking does not require knowing the field. A test that genuinely needs domain
+knowledge has to make the error invisible without it: two answers, both fluent,
+both consistent with the supplied evidence, one containing a fact wrong in a way
+only a specialist would catch. That is a different construction, not a tweak.
+
+One more thing belongs in the record. A six-item pilot had shown biomedical
+accuracy of 1/3 and looked like early confirmation of my hypothesis. The full run
+reversed it. A small sample with no interval attached will agree with whatever
+you expected — which is, after all, this project's own subject.
+
+## What makes these numbers trustworthy
+
+Three habits do most of the work, and each of them changed a conclusion here.
+
+**Report a ceiling, not a target.** Agreement with humans means nothing without
+knowing how well humans agree with each other on the same items. The gap between
+0.593-beats-0.440 and 0.641-versus-0.663 is entirely a question of what the two
+sides were compared against.
+
+**Resample the right unit.** Leave-one-out rows sharing a question are correlated
+by construction. Bootstrapping rows instead of questions would have narrowed the
+interval enough to make a null result look significant.
+
+**Refuse to report an uninterpretable number.** Run the directional
+position-bias metric on MT-Bench's GPT-4 split without per-item balancing and it
+returns a 10.6% first-position win rate with a tight interval, [0.092, 0.121] —
+apparently an overwhelming preference for the second position. It is an artifact
+of frozen slot assignment: llama-13b appears first 800 times and never second,
+claude-v1 the reverse, so the answer shown first is usually the weaker one. The
+metric is describing the experiment's design. In the code this now raises a
+`confounded` flag instead of returning the number, because a tight confidence
+interval around a meaningless quantity is still meaningless.
+
+## Limits
+
+The live measurements are one judge (Claude Haiku 4.5) with one plain prompt.
+Bigger models and elaborate rubrics may behave differently, and the prompt itself
+is an untested variable — rubric sensitivity is the obvious next experiment.
+
+Of 600 replies in the self-consistency run, 59 (9.8%) contained no parseable
+verdict and were dropped; ambiguous replies are likelier on genuinely close
+comparisons, so the surviving sample may skew easy.
+
+Judgments run through a subscription CLI rather than a pinned API version, so
+exact reproduction depends on model drift. Every result file records the model
+ID and full call configuration.
+
+## Reproducing
+
+```bash
+pip install -e ".[dev]"
+python scripts/01_agreement.py          # free
+python scripts/02_position.py           # free
+python scripts/03_self_consistency.py   # ~$6 of model usage
+python scripts/04_domain.py             # ~$7, half served from cache on re-runs
+pytest                                  # 91 tests
+```
+
+Judgments are cached per replicate, so re-running an analysis costs nothing;
+only new items or additional replicates trigger calls.
