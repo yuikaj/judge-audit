@@ -173,6 +173,8 @@ def main() -> None:
     }
     REPORTS.mkdir(parents=True, exist_ok=True)
     suffix = "" if args.evidence_source == "context" else f"_{args.evidence_source}"
+    if args.model != JudgeConfig.model:
+        suffix += f"_{args.model}"
     out = REPORTS / f"04_domain{suffix}.json"
     out.write_text(json.dumps(result, indent=2))
 

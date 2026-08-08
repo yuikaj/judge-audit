@@ -147,6 +147,29 @@ parseable verdict and were dropped. Ambiguous replies are more likely on
 genuinely close comparisons, so the surviving sample may be slightly easier than
 the full one.
 
+### Does a stronger model fix it?
+
+The obvious reply to a 14% noise floor is to use a better judge. Running the same
+100 comparisons through Claude Sonnet 5 and comparing item by item:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="reports/figures/08-cross-model-dark.png">
+  <img alt="Forest plot: moving from Haiku to Sonnet changes the sampling noise floor by -0.011 and the position effect by -0.003, both with confidence intervals crossing zero." src="reports/figures/08-cross-model-light.png">
+</picture>
+
+| | Haiku 4.5 | Sonnet 5 | Paired difference |
+|---|---|---|---|
+| Sampling noise floor | 0.141 | 0.130 | -0.011, CI [-0.073, +0.054] |
+| Position effect | +0.051 | +0.048 | -0.003, CI [-0.066, +0.062] |
+
+**Neither improves detectably.** The comparison is paired on the same items, so
+this is not two summary numbers placed side by side.
+
+One alternative explanation is worth ruling out: Haiku failed to produce a
+parseable verdict on 9.8% of replies, Sonnet on **zero**. The stronger model is
+markedly more obedient about format and still just as unstable about content, so
+the noise is not an artifact of dropped replies.
+
 ### A confound that produces a confident wrong answer
 
 Run the directional metric on GPT-4 without per-unit balancing and it reports a
@@ -337,10 +360,12 @@ Implemented:
 - **Reading versus knowing** — the same items with the evidence withheld,
   separating what the judge could look up from what it actually knows.
 
+- **Cross-model** — the same items judged by a second model, compared pairwise,
+  so the difference carries an interval rather than being two numbers side by
+  side.
+
 Planned:
 
-- **Cross-model** — whether the 14.1% noise floor falls as models get stronger.
-  Pure re-runs of the existing scripts with `--model`; no new design needed.
 - **Calibration** — whether a judge's stated confidence tracks its accuracy.
 - **Self-preference** — whether GPT-4 as judge favours GPT-family outputs.
 

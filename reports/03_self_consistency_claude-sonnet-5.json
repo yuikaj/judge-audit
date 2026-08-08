@@ -1,0 +1,28 @@
+{
+  "config": {
+    "model": "claude-sonnet-5",
+    "system_prompt": "You are an impartial judge comparing two assistant responses. Answer with exactly one token and nothing else.",
+    "n_items": 100,
+    "replicates": 3,
+    "turn": 1,
+    "seed": 0
+  },
+  "decomposition": {
+    "n_items": 100,
+    "within_disagree": 0.13499999999999998,
+    "cross_disagree": 0.17666666666666664,
+    "excess_from_order": 0.04166666666666666,
+    "ci_low": 0.0016666666666666774,
+    "ci_high": 0.08611111111111112,
+    "ci_level": 95.0,
+    "excludes_zero": true,
+    "n_boot": 2000
+  },
+  "cost": {
+    "n_calls": 600,
+    "n_cached": 16,
+    "n_errors": 1,
+    "n_unparsed": 0,
+    "cost_usd": 7.8198
+  }
+}

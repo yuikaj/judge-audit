@@ -1,0 +1,29 @@
+{
+  "config": {
+    "models": [
+      "claude-haiku-4-5-20251001",
+      "claude-sonnet-5"
+    ],
+    "n_items": 100,
+    "replicates": 3,
+    "seed": 0
+  },
+  "noise_floor": {
+    "n_items": 95,
+    "first": 0.1412280701754386,
+    "second": 0.12982456140350876,
+    "difference": -0.011403508771929825,
+    "ci_low": -0.07282894736842105,
+    "ci_high": 0.05440789473684199,
+    "excludes_zero": false
+  },
+  "position_effect": {
+    "n_items": 95,
+    "first": 0.05058479532163743,
+    "second": 0.04795321637426901,
+    "difference": -0.002631578947368419,
+    "ci_low": -0.06608187134502924,
+    "ci_high": 0.062288011695906385,
+    "excludes_zero": false
+  }
+}

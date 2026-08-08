@@ -102,6 +102,21 @@ It also casts the famous 15.8% in a different light: much of it was probably
 never position bias. I want to be careful here — the 15.8% is GPT-4 and my
 decomposition is Haiku, so that is an inference, not a result.
 
+The obvious reply is to use a better judge. I checked, on the same 100 items,
+paired:
+
+| | Haiku 4.5 | Sonnet 5 | Paired difference |
+|---|---|---|---|
+| Sampling noise floor | 0.141 | 0.130 | -0.011, CI [-0.073, +0.054] |
+| Position effect | +0.051 | +0.048 | -0.003, CI [-0.066, +0.062] |
+
+Neither improves detectably. And one tempting alternative explanation dies here:
+Haiku failed to return a parseable verdict on 9.8% of replies, Sonnet on zero.
+The stronger model is far more obedient about *format* and exactly as unstable
+about *content*, so the noise is not an artifact of dropped replies. It appears
+to be a property of sampling a judgment from a language model, not a defect of
+small models.
+
 ## 3. The judge can read. It cannot tell.
 
 Preference data can only ask whether a judge agrees with people. Expert-labelled
@@ -252,10 +267,10 @@ those, and only one of them is worth reporting.
 
 ## Limits
 
-The live measurements are one judge (Claude Haiku 4.5). Bigger models may behave
-differently, and whether the 14.1% noise floor falls as models get stronger is
-the obvious next experiment — it needs no new design, only re-runs against other
-models.
+The live measurements cover two judges (Claude Haiku 4.5 and Sonnet 5), both
+from one model family. Whether the noise floor looks the same on GPT-4 or Gemini
+is untested, and the 15.8% figure quoted above is GPT-4's, so the cross-family
+question is genuinely open.
 
 Unparseable replies were dropped throughout: 59 of 600 (9.8%) in the
 self-consistency run, 84 of 750 (11.2%) under the rubric variants. Ambiguous
@@ -281,6 +296,7 @@ python scripts/03_self_consistency.py   # ~$6 of model usage
 python scripts/04_domain.py             # ~$7, half served from cache on re-runs
 python scripts/05_rubric.py             # ~$7, baseline variant reuses cache
 python scripts/06_domain_knowledge.py   # ~$3, short prompts
+python scripts/07_cross_model.py        # free, reads cached judgments
 pytest                                  # 120 tests
 ```
 

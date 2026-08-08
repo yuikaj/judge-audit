@@ -264,26 +264,12 @@ def first_position_advantage(
     return out
 
 
-def judge_order_decomposition(
-    records: list[dict], n_boot: int = 2000, seed: int = 0, ci: float = 95.0
-) -> dict:
-    """Split a live judge's instability into sampling noise and position effect.
+def judge_order_rows(records: list[dict]) -> pd.DataFrame:
+    """Per-item within-order and cross-order disagreement for a live judge.
 
-    Applies to the judge exactly the decomposition used for humans in
-    :func:`position_instability`, which is what finally makes the two comparable.
-
-    Each record needs ``same_order`` and ``flipped``: lists of verdicts already
-    resolved to model names, obtained by asking the judge the identical question
-    repeatedly in each presentation order.
-
-    ``within`` pairs two verdicts made under the same order, so any disagreement
-    is pure sampling noise. ``cross`` pairs verdicts made under opposite orders,
-    capturing noise plus any position effect. The difference is the position
-    effect, on the same footing as the human estimate.
-
-    Verdicts of ``None`` (unparseable replies) are dropped rather than counted as
-    disagreements, since an unparsed reply is a measurement failure and not
-    evidence that the judge changed its mind.
+    Exposed separately from :func:`judge_order_decomposition` so that two models
+    judged on the same items can be compared item by item. Comparing only their
+    summary numbers would leave no way to attach an interval to the difference.
     """
     rows = []
     for rec in records:
@@ -308,8 +294,31 @@ def judge_order_decomposition(
                 ),
             }
         )
+    return pd.DataFrame(rows)
 
-    dec = pd.DataFrame(rows)
+
+def judge_order_decomposition(
+    records: list[dict], n_boot: int = 2000, seed: int = 0, ci: float = 95.0
+) -> dict:
+    """Split a live judge's instability into sampling noise and position effect.
+
+    Applies to the judge exactly the decomposition used for humans in
+    :func:`position_instability`, which is what finally makes the two comparable.
+
+    Each record needs ``same_order`` and ``flipped``: lists of verdicts already
+    resolved to model names, obtained by asking the judge the identical question
+    repeatedly in each presentation order.
+
+    ``within`` pairs two verdicts made under the same order, so any disagreement
+    is pure sampling noise. ``cross`` pairs verdicts made under opposite orders,
+    capturing noise plus any position effect. The difference is the position
+    effect, on the same footing as the human estimate.
+
+    Verdicts of ``None`` (unparseable replies) are dropped rather than counted as
+    disagreements, since an unparsed reply is a measurement failure and not
+    evidence that the judge changed its mind.
+    """
+    dec = judge_order_rows(records)
     paired = dec.dropna(subset=["within_disagree", "cross_disagree"])
 
     def _excess(frame: pd.DataFrame) -> float:

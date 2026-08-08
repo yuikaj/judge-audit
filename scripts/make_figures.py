@@ -380,6 +380,47 @@ def fig_domain_knowledge(t: dict, path: Path) -> None:
     plt.close(fig)
 
 
+def fig_cross_model(t: dict, path: Path) -> None:
+    """Forest plot: neither failure mode improves with a stronger judge."""
+    d = _load("07_cross_model.json")
+    models = d["config"]["models"]
+    rows = [
+        ("Sampling noise\nfloor", d["noise_floor"]),
+        ("Position\neffect", d["position_effect"]),
+    ]
+
+    fig, ax = plt.subplots(figsize=(7.6, 2.6), dpi=160)
+    for i, (label, s) in enumerate(rows):
+        y = len(rows) - 1 - i
+        ax.plot([s["ci_low"], s["ci_high"]], [y, y], color=t["judge"],
+                linewidth=2, solid_capstyle="round", zorder=3)
+        ax.plot([s["difference"]], [y], marker="o", markersize=9, color=t["judge"],
+                markeredgecolor=t["surface"], markeredgewidth=2, zorder=4)
+        ax.text(s["ci_high"] + 0.004, y,
+                f"{s['first']:.3f} → {s['second']:.3f}   "
+                f"({s['difference']:+.3f})",
+                va="center", ha="left", color=t["ink"], fontsize=9.5)
+
+    ax.axvline(0, color=t["axis"], linewidth=1, zorder=1)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r[0] for r in reversed(rows)], fontsize=10)
+    ax.set_ylim(-0.55, 1.55)
+    ax.set_xlim(-0.10, 0.16)
+    ax.set_xlabel("Paired change from the stronger model", color=t["ink2"], fontsize=10)
+    ax.xaxis.grid(True, color=t["grid"], linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title("A stronger judge is not a quieter one",
+                 color=t["ink"], fontsize=12.5, pad=14, loc="left")
+    ax.text(0, 1.005,
+            f"{models[0].replace('claude-', '')} → {models[1].replace('claude-', '')}, "
+            f"same {d['config']['n_items']} items, both intervals cross zero",
+            transform=ax.transAxes, color=t["muted"], fontsize=9, va="bottom")
+    _style(fig, [ax], t)
+    fig.tight_layout()
+    fig.savefig(path, facecolor=t["surface"])
+    plt.close(fig)
+
+
 GENERAL_KEY = "general"
 BIOMEDICAL_KEY = "biomedical"
 
@@ -391,6 +432,7 @@ FIGURES_SPEC = [
     ("05-rubric", fig_rubric),
     ("06-length", fig_length),
     ("07-domain-knowledge", fig_domain_knowledge),
+    ("08-cross-model", fig_cross_model),
 ]
 
 

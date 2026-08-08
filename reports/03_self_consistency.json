@@ -20,9 +20,9 @@
   },
   "cost": {
     "n_calls": 600,
-    "n_cached": 20,
+    "n_cached": 600,
     "n_errors": 0,
     "n_unparsed": 59,
-    "cost_usd": 6.1183
+    "cost_usd": 0.0
   }
 }

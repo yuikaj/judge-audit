@@ -30,6 +30,15 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "reports"
 
 
+def _model_suffix(model: str) -> str:
+    """Keep the default model on the unsuffixed filename, tag every other one.
+
+    Without this, a cross-model run silently overwrites the headline results:
+    the filename carried no record of which judge produced it.
+    """
+    return "" if model == JudgeConfig.model else f"_{model}"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--n-items", type=int, default=100)
@@ -43,6 +52,13 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true",
                     help="report how many calls would be made, then stop")
     args = ap.parse_args()
+
+    # Checked before any model call. Sampling noise is measured from pairs of
+    # repeats of one identical prompt, and a single replicate produces none, so
+    # the decomposition would be empty — after the calls had been paid for.
+    if args.replicates < 2:
+        ap.error("--replicates must be at least 2: the within-order noise floor "
+                 "comes from pairs of repeats, and one replicate yields no pairs")
 
     df = load_mtbench()
     pool = df[(df["source"] == "gpt4_pair") & (df["turn"] == args.turn)]
@@ -101,7 +117,7 @@ def main() -> None:
         "cost": cost,
     }
     REPORTS.mkdir(parents=True, exist_ok=True)
-    out = REPORTS / "03_self_consistency.json"
+    out = REPORTS / f"03_self_consistency{_model_suffix(args.model)}.json"
     out.write_text(json.dumps(result, indent=2))
 
     print(f"\nJUDGE: {args.model}\n")

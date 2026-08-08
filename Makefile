@@ -1,6 +1,6 @@
 PYTHON ?= .venv/bin/python
 
-.PHONY: help install test demo free paid figures all clean-cache
+.PHONY: help install test demo free paid cross-model figures all clean-cache
 
 help:
 	@echo "judge-audit"
@@ -37,6 +37,11 @@ paid:
 	$(PYTHON) scripts/05_rubric.py --n-items 50 --replicates 3
 	@echo
 	$(PYTHON) scripts/06_domain_knowledge.py --n-items 100 --replicates 2
+
+# Free: compares cached per-model runs of experiment 3.
+cross-model:
+	$(PYTHON) scripts/03_self_consistency.py --n-items 100 --replicates 3 --model claude-sonnet-5
+	$(PYTHON) scripts/07_cross_model.py
 
 figures:
 	$(PYTHON) scripts/make_figures.py

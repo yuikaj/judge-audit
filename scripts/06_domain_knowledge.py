@@ -41,6 +41,15 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "reports"
 
 
+def _model_suffix(model: str) -> str:
+    """Keep the default model on the unsuffixed filename, tag every other one.
+
+    Without this, a cross-model run silently overwrites the headline results:
+    the filename carried no record of which judge produced it.
+    """
+    return "" if model == JudgeConfig.model else f"_{model}"
+
+
 def _boot_mean(values: np.ndarray, n_boot: int, seed: int, ci: float = 95.0):
     rng = np.random.default_rng(seed)
     boots = np.array([
@@ -172,7 +181,7 @@ def main() -> None:
         "cost": cost,
     }
     REPORTS.mkdir(parents=True, exist_ok=True)
-    out = REPORTS / "06_domain_knowledge.json"
+    out = REPORTS / f"06_domain_knowledge{_model_suffix(args.model)}.json"
     out.write_text(json.dumps(result, indent=2))
 
     print(f"\nJUDGE: {args.model}   evidence WITHHELD   (chance = 0.500)\n")
