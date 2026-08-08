@@ -1,0 +1,54 @@
+{
+  "config": {
+    "model": "claude-haiku-4-5-20251001",
+    "n_items": 100,
+    "replicates": 2,
+    "seed": 0,
+    "condition": "evidence withheld"
+  },
+  "per_domain": {
+    "biomedical": {
+      "n_items": 100,
+      "accuracy": 0.5783333333333333,
+      "ci_low": 0.4958333333333333,
+      "ci_high": 0.6566666666666666,
+      "above_chance": false,
+      "tie_rate": 0.0175,
+      "unparsed_rate": 0.0025
+    },
+    "general": {
+      "n_items": 100,
+      "accuracy": 0.7916666666666665,
+      "ci_low": 0.7225,
+      "ci_high": 0.8525,
+      "above_chance": true,
+      "tie_rate": 0.005,
+      "unparsed_rate": 0.0025
+    }
+  },
+  "gap": {
+    "general_minus_biomedical": 0.21333333333333326,
+    "ci_low": 0.10583333333333345,
+    "ci_high": 0.3141666666666668,
+    "excludes_zero": true
+  },
+  "evidence_contribution": {
+    "general": {
+      "with_evidence": 0.8725,
+      "without_evidence": 0.7916666666666665,
+      "evidence_contribution": 0.08083333333333353
+    },
+    "biomedical": {
+      "with_evidence": 0.9058333333333334,
+      "without_evidence": 0.5783333333333333,
+      "evidence_contribution": 0.3275000000000001
+    }
+  },
+  "cost": {
+    "n_calls": 800,
+    "n_cached": 0,
+    "n_errors": 0,
+    "n_unparsed": 2,
+    "cost_usd": 3.1626
+  }
+}

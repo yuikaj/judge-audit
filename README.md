@@ -12,7 +12,7 @@ uncertainty attached.
 ```bash
 make install
 make demo     # the two experiments that cost nothing, ~2 min
-make test     # 115 tests
+make test     # 120 tests
 ```
 
 **Headline:** the judge changes its verdict on 14.1% of comparisons when asked
@@ -162,12 +162,17 @@ experiment's design, not the judge.
 disabled and marks the result `confounded` rather than returning a bare number.
 A tight confidence interval around a meaningless quantity is still meaningless.
 
-## Domain slice: a negative result, and why the test was wrong
+## Reading versus knowing
 
 Preference data can only ask whether a judge agrees with humans. Expert-labelled
 QA allows a stronger question: is the judge *right*? Each item pairs two answers
 that are textually identical except for their conclusion, one of which the expert
 label supports. Labels and slot positions are both balanced, so chance is 50%.
+
+This took two runs to get right, and the failed one turned out to be the control
+for the successful one.
+
+### First attempt: no domain gap
 
 The hypothesis was that the judge would hold up on general knowledge and fail on
 biomedicine. It did not, and it survived a rebuild designed to give it every
@@ -202,16 +207,49 @@ general), which rules out the biomedical side having been made easier by length.
 **The honest reading is that the task is domain-insensitive, not that the judge
 is domain-robust.** Deciding whether a stated conclusion follows from evidence
 placed directly in front of you is a consistency check, and consistency checking
-does not require knowing the field. A test that genuinely needs domain knowledge
-has to make the error invisible without it — two answers both fluent, both
-consistent with the supplied evidence, one containing a fact that is wrong in a
-way only a specialist would catch. That is a different construction, not a
-tweak to this one.
+does not require knowing the field.
 
 A pilot on 6 items had shown biomedical accuracy of 1/3 and looked like early
 confirmation of the hypothesis. The full run reversed it. That pilot is a fair
 illustration of this project's own subject matter: a small sample with no
 interval attached will happily agree with whatever you expected.
+
+### Second attempt: take the evidence away
+
+If supplying the evidence is what makes the task domain-insensitive, then
+removing it should restore the gap. The same items, the same balanced sample, the
+same two-order design — but now the answers assert opposite conclusions and
+nothing else, so nothing in the prompt can settle which is right. Only what the
+judge already knows can.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="reports/figures/07-domain-knowledge-dark.png">
+  <img alt="Slope chart: with evidence supplied, general accuracy is 0.873 and biomedical 0.906; with evidence withheld, general falls to 0.792 while biomedical collapses to 0.578, just above the 50% chance line." src="reports/figures/07-domain-knowledge-light.png">
+</picture>
+
+| Domain | Evidence supplied | Evidence withheld | What the evidence was worth |
+|---|---|---|---|
+| General (BoolQ) | 0.873 | 0.792, CI [0.723, 0.853] | +0.081 |
+| Biomedical (PubMedQA) | 0.906 | **0.578, CI [0.496, 0.657]** | **+0.328** |
+| Domain gap | -0.033, CI crosses zero | **+0.213, CI [+0.106, +0.314]** | |
+
+Without evidence, biomedical accuracy is 0.578 with a confidence interval that
+includes 0.5. **On these questions the judge is not distinguishable from a coin
+flip.** General knowledge drops by 0.081 and stays comfortably above chance,
+because there the judge actually knows the answers.
+
+So the judge's 0.906 on biomedicine was almost entirely borrowed from the
+evidence in front of it. It can check whether a conclusion follows from a
+passage. It cannot tell whether a biomedical claim is true.
+
+The practical form of this: **an LLM judge scoring specialist output without
+verifiable evidence in its context is producing close to no information**,
+however confident and fluent the verdict looks. The same judge with the evidence
+attached is doing something real, but what it is doing is reading, not knowing.
+
+The first run is what licenses this reading. Without it, 0.578 could just mean
+the questions were hard. Paired with 0.906 on the identical items, the only thing
+that changed is whether the evidence was in the prompt.
 
 ## Rubric sensitivity, tested in both directions
 
@@ -296,6 +334,8 @@ Implemented:
   significant result may be read as rubric-following at all.
 - **Domain slice** — accuracy against expert labels on biomedical and general
   questions, with balanced labels and balanced slot positions.
+- **Reading versus knowing** — the same items with the evidence withheld,
+  separating what the judge could look up from what it actually knows.
 
 Planned:
 
@@ -303,10 +343,6 @@ Planned:
   Pure re-runs of the existing scripts with `--model`; no new design needed.
 - **Calibration** — whether a judge's stated confidence tracks its accuracy.
 - **Self-preference** — whether GPT-4 as judge favours GPT-family outputs.
-- **Domain knowledge, properly** — the current domain slice found no gap because
-  the task never required domain knowledge (see above). A real test needs two
-  answers that are both fluent and both consistent with the supplied evidence,
-  one carrying an error only a specialist would catch.
 
 ## Data
 
@@ -325,7 +361,7 @@ judgeaudit/      diagnostics library
   rubric.py      rubric variants, sensitivity decomposition, positive control
   runner.py      live judge calls via the Claude Code CLI, cached per replicate
 scripts/         reproducible experiments, each writing to reports/
-tests/           115 tests, focused on the ways this analysis can go quietly wrong
+tests/           120 tests, focused on the ways this analysis can go quietly wrong
 ```
 
 ## Tests

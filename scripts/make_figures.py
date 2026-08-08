@@ -327,6 +327,62 @@ def fig_length(t: dict, path: Path) -> None:
     plt.close(fig)
 
 
+def fig_domain_knowledge(t: dict, path: Path) -> None:
+    """Slope chart: removing the evidence collapses biomedical accuracy to chance."""
+    blind = _load("06_domain_knowledge.json")
+    contrib = blind["evidence_contribution"]
+    gap = blind["gap"]
+
+    fig, ax = plt.subplots(figsize=(7.6, 4.2), dpi=160)
+    x = [0, 1]
+    series = [
+        ("General knowledge", contrib[GENERAL_KEY], t["human"]),
+        ("Biomedical", contrib[BIOMEDICAL_KEY], t["judge"]),
+    ]
+
+    for label, c, color in series:
+        vals = [c["with_evidence"], c["without_evidence"]]
+        ax.plot(x, vals, color=color, linewidth=2, marker="o", markersize=8,
+                markeredgecolor=t["surface"], markeredgewidth=2, label=label, zorder=3)
+        ax.annotate(f"{vals[0]:.3f}", (x[0], vals[0]), textcoords="offset points",
+                    xytext=(-12, 0), ha="right", va="center",
+                    color=t["ink"], fontsize=10)
+        ax.annotate(f"{vals[1]:.3f}", (x[1], vals[1]), textcoords="offset points",
+                    xytext=(12, 0), ha="left", va="center",
+                    color=t["ink"], fontsize=10)
+
+    ax.axhline(0.5, color=t["axis"], linewidth=1, zorder=1)
+    # Sits to the right of the last data point; the lower-left corner is where
+    # the legend goes, and the two collided there.
+    ax.text(1.05, 0.5, "chance", color=t["muted"], fontsize=9,
+            ha="left", va="bottom")
+
+    ax.set_xlim(-0.45, 1.45)
+    ax.set_ylim(0.44, 1.0)
+    ax.set_xticks(x)
+    ax.set_xticklabels(["Evidence supplied", "Evidence withheld"])
+    ax.set_ylabel("Accuracy", color=t["ink2"], fontsize=10)
+    ax.yaxis.grid(True, color=t["grid"], linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title("Take the evidence away and biomedical accuracy falls to chance",
+                 color=t["ink"], fontsize=12.5, pad=14, loc="left")
+    ax.text(0, 1.005,
+            f"domain gap without evidence {gap['general_minus_biomedical']:+.3f}, "
+            f"95% CI [{gap['ci_low']:+.3f}, {gap['ci_high']:+.3f}]",
+            transform=ax.transAxes, color=t["muted"], fontsize=9, va="bottom")
+    leg = ax.legend(frameon=False, loc="lower center", fontsize=10)
+    for txt in leg.get_texts():
+        txt.set_color(t["ink2"])
+
+    _style(fig, [ax], t)
+    fig.tight_layout()
+    fig.savefig(path, facecolor=t["surface"])
+    plt.close(fig)
+
+
+GENERAL_KEY = "general"
+BIOMEDICAL_KEY = "biomedical"
+
 FIGURES_SPEC = [
     ("01-agreement", fig_agreement),
     ("02-position", fig_position),
@@ -334,6 +390,7 @@ FIGURES_SPEC = [
     ("04-domain", fig_domain),
     ("05-rubric", fig_rubric),
     ("06-length", fig_length),
+    ("07-domain-knowledge", fig_domain_knowledge),
 ]
 
 

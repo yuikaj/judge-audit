@@ -11,12 +11,54 @@ import pytest
 
 from judgeaudit.domain import (
     BIOMEDICAL,
+    BLIND_NO,
+    BLIND_YES,
     DomainItem,
     _balanced_sample,
+    blind_answers,
     contrastive_answers,
     resolve_choice,
     score_item,
 )
+
+
+class TestBlindAnswers:
+    """The evidence-withheld construction, which tests knowing rather than reading."""
+
+    def test_returns_yes_then_no(self):
+        yes, no = blind_answers()
+        assert yes.startswith("Yes.") and no.startswith("No.")
+
+    def test_carries_no_item_specific_content(self):
+        # If anything item-specific leaked in, the judge could read the answer
+        # instead of relying on what it knows, which is the whole manipulation.
+        yes, no = blind_answers()
+        for text in (yes, no):
+            assert "{" not in text and "}" not in text
+        assert blind_answers() == (BLIND_YES, BLIND_NO)
+
+    def test_lengths_nearly_equal(self):
+        """Exact parity is impossible ("not" has to go somewhere)."""
+        yes, no = blind_answers()
+        diff = abs(len(yes) - len(no))
+        # This judge picks the longer answer ~67% of the time, so a large
+        # asymmetry here would contaminate the accuracy measurement. A few
+        # characters cannot; and since labels are balanced 50/50, a fixed
+        # yes/no length difference cancels across the sample anyway.
+        assert diff <= 5
+        assert diff / max(len(yes), len(no)) < 0.05
+
+    def test_differ_only_in_the_claim(self):
+        yes, no = blind_answers()
+        normalised_yes = yes.replace("Yes.", "").replace("is supported", "X")
+        normalised_no = no.replace("No.", "").replace("is not supported", "X")
+        assert normalised_yes == normalised_no
+
+    def test_distinct_from_the_evidence_bearing_construction(self):
+        yes_blind, _ = blind_answers()
+        yes_ev, _ = contrastive_answers("some evidence text")
+        assert yes_blind != yes_ev
+        assert "some evidence text" not in yes_blind
 
 
 def _items(n_yes, n_no):

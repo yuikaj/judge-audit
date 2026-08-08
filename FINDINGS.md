@@ -17,9 +17,11 @@ ships GPT-4's pairwise verdicts alongside 3,355 human verdicts over the same
 comparisons, and expert-labelled QA sets where correctness is not a matter of
 taste — are enough to measure several things a judge can get wrong.
 
-Three findings follow. The first is a caution about how these comparisons are
-usually framed. The second is, I think, the one that matters. The third is a
-result that went against my hypothesis, which I am reporting because it did.
+Four findings follow. The first is a caution about how these comparisons are
+usually framed. The second is, I think, the one that matters most in practice.
+The third began as a result that contradicted my hypothesis, and became the more
+interesting finding precisely because of how it failed. The fourth asks whether
+the rubric you write is read at all.
 
 ## 1. "The judge agrees with humans as well as humans do" is an artifact
 
@@ -100,7 +102,7 @@ It also casts the famous 15.8% in a different light: much of it was probably
 never position bias. I want to be careful here — the 15.8% is GPT-4 and my
 decomposition is Haiku, so that is an inference, not a result.
 
-## 3. A negative result: the judge did not fail on biomedicine
+## 3. The judge can read. It cannot tell.
 
 Preference data can only ask whether a judge agrees with people. Expert-labelled
 QA allows a better question: is the judge *right*?
@@ -132,15 +134,47 @@ sections, from which the conclusion has to be derived — and the result moved f
 The honest reading is not that the judge is domain-robust. It is that **the task
 was never domain-sensitive**. Deciding whether a stated conclusion follows from
 evidence placed directly in front of you is a consistency check, and consistency
-checking does not require knowing the field. A test that genuinely needs domain
-knowledge has to make the error invisible without it: two answers, both fluent,
-both consistent with the supplied evidence, one containing a fact wrong in a way
-only a specialist would catch. That is a different construction, not a tweak.
+checking does not require knowing the field.
 
 One more thing belongs in the record. A six-item pilot had shown biomedical
 accuracy of 1/3 and looked like early confirmation of my hypothesis. The full run
 reversed it. A small sample with no interval attached will agree with whatever
 you expected — which is, after all, this project's own subject.
+
+### Removing the evidence
+
+If supplying the evidence is what made the task domain-insensitive, removing it
+should bring the gap back. Same items, same balanced sample, same two-order
+design — but now the two answers assert opposite conclusions and nothing else.
+Nothing in the prompt can settle which is right. Only what the judge already
+knows can.
+
+| Domain | Evidence supplied | Evidence withheld | Evidence was worth |
+|---|---|---|---|
+| General (BoolQ) | 0.873 | 0.792, CI [0.723, 0.853] | +0.081 |
+| Biomedical (PubMedQA) | 0.906 | **0.578, CI [0.496, 0.657]** | **+0.328** |
+| Domain gap | -0.033, crosses zero | **+0.213, CI [+0.106, +0.314]** | |
+
+Biomedical accuracy without evidence is 0.578, with an interval that includes
+0.5. **On these questions the judge is not distinguishable from a coin flip.**
+General knowledge falls by 0.081 and stays well above chance, because there it
+genuinely knows the answers.
+
+The 0.906 was borrowed. Nearly all of the judge's biomedical competence came from
+the passage in front of it, not from anything it knew. It can check whether a
+conclusion follows from evidence. It cannot tell whether a biomedical claim is
+true.
+
+The practical version: **an LLM judge scoring specialist output without
+verifiable evidence in its context is producing close to no information**,
+however fluent and confident the verdict reads. Give it the evidence and it is
+doing something real — but what it is doing is reading, not knowing, and those
+fail in different places.
+
+The failed first attempt is what licenses this conclusion. On its own, 0.578
+might only mean the questions were hard. Paired with 0.906 on the identical
+items, the sole difference is whether the evidence was in the prompt. The
+experiment I got wrong became the control for the one I got right.
 
 ## 4. The rubric barely matters, and the control is what proves it
 
@@ -246,7 +280,8 @@ python scripts/02_position.py           # free
 python scripts/03_self_consistency.py   # ~$6 of model usage
 python scripts/04_domain.py             # ~$7, half served from cache on re-runs
 python scripts/05_rubric.py             # ~$7, baseline variant reuses cache
-pytest                                  # 115 tests
+python scripts/06_domain_knowledge.py   # ~$3, short prompts
+pytest                                  # 120 tests
 ```
 
 Judgments are cached per replicate, so re-running an analysis costs nothing;

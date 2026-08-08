@@ -35,6 +35,8 @@ paid:
 	$(PYTHON) scripts/04_domain.py --n-items 100 --replicates 2
 	@echo
 	$(PYTHON) scripts/05_rubric.py --n-items 50 --replicates 3
+	@echo
+	$(PYTHON) scripts/06_domain_knowledge.py --n-items 100 --replicates 2
 
 figures:
 	$(PYTHON) scripts/make_figures.py

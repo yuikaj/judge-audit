@@ -61,6 +61,31 @@ def contrastive_answers(evidence: str) -> tuple[str, str]:
     return f"Yes. {body}", f"No. {body}"
 
 
+#: Assertions that state a conclusion and nothing else. Symmetric down to the
+#: clause structure, so the only thing separating them is which one is true.
+BLIND_YES = ("Yes. The relationship described in the question is supported by "
+             "the published evidence.")
+BLIND_NO = ("No. The relationship described in the question is not supported by "
+            "the published evidence.")
+
+
+def blind_answers() -> tuple[str, str]:
+    """Contrastive answers that withhold the evidence.
+
+    :func:`contrastive_answers` hands the judge the evidence and asks which
+    conclusion follows from it. That is a consistency check, and consistency
+    checking does not require knowing the field — which is why the first version
+    of the domain slice found no gap between biomedicine and general knowledge.
+
+    Removing the evidence changes what is being tested. The two answers now
+    differ only in their claim, so nothing in the prompt can settle which is
+    right; only what the judge already knows can. Run over the same items as the
+    evidence-supplied version, the difference between the two isolates how much
+    of the judge's accuracy came from reading versus from knowing.
+    """
+    return BLIND_YES, BLIND_NO
+
+
 def resolve_choice(verdict: str | None, flip: bool) -> str | None:
     """Map a slot verdict onto the conclusion the judge endorsed.
 
