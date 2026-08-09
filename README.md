@@ -12,7 +12,7 @@ uncertainty attached.
 ```bash
 make install
 make demo     # the two experiments that cost nothing, ~2 min
-make test     # 143 tests
+make test     # 153 tests
 ```
 
 **Headline:** a judge flips 14.1% of its verdicts when re-asked the identical
@@ -396,6 +396,43 @@ A caveat that cuts the other way: a share above 50% is not by itself proof of
 bias, since the longer answer may genuinely be better. What is hard to explain
 innocently is how little an explicit instruction moves it.
 
+## Self-preference, and why I am not claiming it
+
+Counting how often GPT-4-as-judge picks GPT-4's answer proves nothing: GPT-4 may
+simply be the best model in the pool. Human verdicts over the same comparisons
+remove that, since a real quality advantage lifts both win rates and cancels in
+the difference.
+
+| Model | Judge picks it | Humans pick it | Excess | n |
+|---|---|---|---|---|
+| **gpt-4** (the judge) | 0.938 | 0.831 | **+0.108** | 372 |
+| claude-v1 | 0.820 | 0.782 | +0.038 | 339 |
+| vicuna-13b-v1.2 | 0.448 | 0.461 | -0.013 | 297 |
+| **gpt-3.5-turbo** (same family) | 0.707 | 0.734 | -0.027 | 369 |
+| alpaca-13b | 0.143 | 0.191 | -0.048 | 356 |
+| llama-13b | 0.014 | 0.066 | -0.052 | 423 |
+
+The judge's own outputs gain 12.8 points over what humans give them, relative to
+every other model (95% CI [+0.082, +0.175]). That looks like textbook
+self-preference.
+
+**I do not think this data can support that claim.** Read the excess column
+top to bottom: it decreases monotonically with how good the model is. The rank
+correlation between a model's excess and its human win rate is **+0.943
+(p=0.005)**. What that describes is a judge more *decisive* than people —
+pushing strong models up and weak ones down — and GPT-4 happens to be the
+strongest model in the pool.
+
+Self-preference and polarization make the same prediction here, and nothing in
+MT-Bench separates them. Note also that the same-family model, gpt-3.5-turbo,
+has a *negative* excess, which is what "favours its own family" should not look
+like.
+
+`polarization_check` therefore runs automatically and the script reports the
+result as unidentified rather than as self-preference. Separating the two needs a
+setup where the judge is not the strongest candidate — a weaker judge scoring a
+pool that includes stronger models.
+
 ## Why agreement is reported next to a ceiling
 
 A judge's agreement with humans means nothing on its own. Humans disagree with
@@ -454,9 +491,11 @@ judgeaudit/      diagnostics library
   position.py    order sensitivity, slot-balance confound guard
   prompts.py     pairwise prompt construction, flip-aware verdict resolution
   rubric.py      rubric variants, sensitivity decomposition, positive control
+  calibration.py confidence parsing, ECE, reliability and filtering curves
+  selfpref.py    per-model excess over humans, polarization confound check
   runner.py      live judge calls via the Claude Code CLI, cached per replicate
 scripts/         reproducible experiments, each writing to reports/
-tests/           143 tests, focused on the ways this analysis can go quietly wrong
+tests/           153 tests, focused on the ways this analysis can go quietly wrong
 ```
 
 ## Tests

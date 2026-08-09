@@ -1,0 +1,84 @@
+{
+  "config": {
+    "judge": "gpt4_pair",
+    "family": [
+      "gpt-3.5-turbo",
+      "gpt-4"
+    ],
+    "n_comparisons": 1078,
+    "seed": 0
+  },
+  "per_model": [
+    {
+      "model": "gpt-4",
+      "n_comparisons": 372,
+      "judge_win_rate": 0.9381720430107527,
+      "human_win_rate": 0.8306451612903226,
+      "excess": 0.10752688172043012,
+      "same_family_as_judge": true
+    },
+    {
+      "model": "claude-v1",
+      "n_comparisons": 339,
+      "judge_win_rate": 0.8200589970501475,
+      "human_win_rate": 0.7817109144542773,
+      "excess": 0.03834808259587019,
+      "same_family_as_judge": false
+    },
+    {
+      "model": "vicuna-13b-v1.2",
+      "n_comparisons": 297,
+      "judge_win_rate": 0.4478114478114478,
+      "human_win_rate": 0.4612794612794613,
+      "excess": -0.013468013468013462,
+      "same_family_as_judge": false
+    },
+    {
+      "model": "gpt-3.5-turbo",
+      "n_comparisons": 369,
+      "judge_win_rate": 0.7073170731707317,
+      "human_win_rate": 0.7344173441734417,
+      "excess": -0.027100271002710064,
+      "same_family_as_judge": true
+    },
+    {
+      "model": "alpaca-13b",
+      "n_comparisons": 356,
+      "judge_win_rate": 0.14325842696629212,
+      "human_win_rate": 0.19101123595505617,
+      "excess": -0.04775280898876405,
+      "same_family_as_judge": false
+    },
+    {
+      "model": "llama-13b",
+      "n_comparisons": 423,
+      "judge_win_rate": 0.014184397163120567,
+      "human_win_rate": 0.06619385342789598,
+      "excess": -0.05200945626477541,
+      "same_family_as_judge": false
+    }
+  ],
+  "family_gap": {
+    "n_comparisons": 1078,
+    "family_gap": 0.05893385439028071,
+    "ci_low": 0.024795970253946115,
+    "ci_high": 0.09780075387255226,
+    "ci_level": 95.0,
+    "n_valid_boot": 2000,
+    "excludes_zero": true
+  },
+  "self_vs_others": {
+    "judge_model": "gpt-4",
+    "n_comparisons": 1078,
+    "self_gap": 0.1279233751461087,
+    "ci_low": 0.08185401269572595,
+    "ci_high": 0.17545116229769517,
+    "excludes_zero": true
+  },
+  "polarization": {
+    "n_models": 6,
+    "spearman_rho": 0.942857142857143,
+    "p_value": 0.004804664723032055,
+    "excess_tracks_quality": true
+  }
+}

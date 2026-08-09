@@ -27,6 +27,8 @@ demo free:
 	$(PYTHON) scripts/01_agreement.py
 	@echo
 	$(PYTHON) scripts/02_position.py
+	@echo
+	$(PYTHON) scripts/09_self_preference.py
 
 # Experiments 3 and 4 call a live judge. Dry-run first to see the call count.
 paid:

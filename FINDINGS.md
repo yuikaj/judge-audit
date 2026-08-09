@@ -17,12 +17,12 @@ ships GPT-4's pairwise verdicts alongside 3,355 human verdicts over the same
 comparisons, and expert-labelled QA sets where correctness is not a matter of
 taste — are enough to measure several things a judge can get wrong.
 
-Five findings follow. The first is a caution about how these comparisons are
+Six findings follow. The first is a caution about how these comparisons are
 usually framed. The second is, I think, the one that matters most in practice.
 The third began as a result that contradicted my hypothesis, and became the more
 interesting finding precisely because of how it failed. The fourth asks whether
-the rubric you write is read at all, and the fifth whether the judge knows when
-it is guessing.
+the rubric you write is read at all, the fifth whether the judge knows when it is
+guessing, and the sixth is a result I decided not to claim.
 
 ## 1. "The judge agrees with humans as well as humans do" is an artifact
 
@@ -287,6 +287,34 @@ So the confidence number cannot be used to decide whether to trust the verdict,
 in exactly the domain where you would most want to. On general knowledge it
 carries real signal. On specialist claims it is close to decoration.
 
+## 6. A result I decided not to claim
+
+The last experiment was meant to test self-preference: does GPT-4-as-judge favour
+its own outputs? Comparing the judge's win rate for each model against the
+humans' win rate for the same model — which cancels genuine quality — the judge's
+own answers gain 12.8 points relative to every other model, 95% CI [+0.082,
++0.175].
+
+That is a clean, significant, publishable-looking number, and I do not believe it.
+
+The excess declines monotonically with model quality: +0.108 for gpt-4, +0.038
+for claude-v1, down to -0.052 for llama-13b. The rank correlation between excess
+and human win rate is +0.943 (p=0.005). That pattern is exactly what you get from
+a judge that is simply more *decisive* than people, pushing strong models up and
+weak ones down — and GPT-4 is the strongest model in the pool, so the two
+explanations predict the same thing.
+
+The same-family model points the other way too: gpt-3.5-turbo has a *negative*
+excess. A judge favouring its own family should not do that.
+
+So the code runs a confound check and reports the result as unidentified. Testing
+this properly needs a setup the dataset does not contain: a weaker judge scoring a
+pool that includes models stronger than itself.
+
+I am including this because the temptation not to is the whole point. A
+significant effect with a tight interval, on the most quotable question in the
+field, and the honest answer is that the experiment does not identify it.
+
 ## What makes these numbers trustworthy
 
 Four habits do most of the work, and each of them changed a conclusion here.
@@ -349,7 +377,8 @@ python scripts/05_rubric.py             # ~$7, baseline variant reuses cache
 python scripts/06_domain_knowledge.py   # ~$3, short prompts
 python scripts/07_cross_model.py        # free, reads cached judgments
 python scripts/08_calibration.py        # ~$4, short prompts
-pytest                                  # 143 tests
+python scripts/09_self_preference.py    # free, MT-Bench judgments only
+pytest                                  # 153 tests
 ```
 
 Judgments are cached per replicate, so re-running an analysis costs nothing;
