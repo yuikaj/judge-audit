@@ -102,20 +102,35 @@ It also casts the famous 15.8% in a different light: much of it was probably
 never position bias. I want to be careful here — the 15.8% is GPT-4 and my
 decomposition is Haiku, so that is an inference, not a result.
 
-The obvious reply is to use a better judge. I checked, on the same 100 items,
-paired:
+The obvious reply is to use a better judge. That works for half the problem.
 
-| | Haiku 4.5 | Sonnet 5 | Paired difference |
+Three model tiers, same 100 items, paired per item:
+
+| | Haiku 4.5 | Sonnet 5 | Opus 5 |
 |---|---|---|---|
-| Sampling noise floor | 0.141 | 0.130 | -0.011, CI [-0.073, +0.054] |
-| Position effect | +0.051 | +0.048 | -0.003, CI [-0.066, +0.062] |
+| Sampling noise | 0.141 | 0.135 | **0.055** |
+| Position effect | +0.051 | +0.042 | +0.061 |
 
-Neither improves detectably. And one tempting alternative explanation dies here:
-Haiku failed to return a parseable verdict on 9.8% of replies, Sonnet on zero.
-The stronger model is far more obedient about *format* and exactly as unstable
-about *content*, so the noise is not an artifact of dropped replies. It appears
-to be a property of sampling a judgment from a language model, not a defect of
-small models.
+Against Haiku, Opus cuts the noise floor by 64% (paired -0.090, CI [-0.140,
+-0.044]) and changes the position effect not at all (-0.001, CI [-0.055,
++0.061]).
+
+**Capability buys stability. It does not buy impartiality.**
+
+That reverses which failure mode matters. On Haiku, noise is 2.8× the position
+effect. On Opus it has fallen *below* it — reordering the two answers now changes
+more verdicts than re-asking the identical question. Mitigation strategies
+carried over from work on weaker judges are aimed at the wrong problem.
+
+I should flag how I nearly got this wrong. Measured on Haiku and Sonnet alone the
+noise floor looks flat, and I wrote exactly that: a stronger judge is not a
+quieter one. Adding a third tier reversed it. Two points are not a trend, which
+is the same lesson as the six-item pilot in the next section, arriving from a
+different direction.
+
+One alternative explanation dies here: Haiku returned no parseable verdict on
+9.8% of replies, Sonnet and Opus on zero. Format compliance is not what is being
+measured.
 
 ## 3. The judge can read. It cannot tell.
 
@@ -267,8 +282,8 @@ those, and only one of them is worth reporting.
 
 ## Limits
 
-The live measurements cover two judges (Claude Haiku 4.5 and Sonnet 5), both
-from one model family. Whether the noise floor looks the same on GPT-4 or Gemini
+The live measurements cover three judges (Claude Haiku 4.5, Sonnet 5 and Opus 5),
+all from one model family. Whether the noise floor looks the same on GPT-4 or Gemini
 is untested, and the 15.8% figure quoted above is GPT-4's, so the cross-family
 question is genuinely open.
 

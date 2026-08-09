@@ -34,6 +34,7 @@ THEMES = {
         "axis": "#c3c2b7",
         "human": "#2a78d6",
         "judge": "#eb6834",
+        "position": "#1baf7a",
     },
     "dark": {
         "surface": "#1a1a19",
@@ -44,6 +45,7 @@ THEMES = {
         "axis": "#383835",
         "human": "#3987e5",
         "judge": "#d95926",
+        "position": "#199e70",
     },
 }
 
@@ -381,40 +383,50 @@ def fig_domain_knowledge(t: dict, path: Path) -> None:
 
 
 def fig_cross_model(t: dict, path: Path) -> None:
-    """Forest plot: neither failure mode improves with a stronger judge."""
+    """Two failure modes across model tiers: one falls, the other does not."""
     d = _load("07_cross_model.json")
     models = d["config"]["models"]
-    rows = [
-        ("Sampling noise\nfloor", d["noise_floor"]),
-        ("Position\neffect", d["position_effect"]),
-    ]
+    labels = [m.replace("claude-", "").replace("-4-5-20251001", " 4.5")
+               .replace("-5", " 5") for m in models]
+    per = d["per_model"]
 
-    fig, ax = plt.subplots(figsize=(7.6, 2.6), dpi=160)
-    for i, (label, s) in enumerate(rows):
-        y = len(rows) - 1 - i
-        ax.plot([s["ci_low"], s["ci_high"]], [y, y], color=t["judge"],
-                linewidth=2, solid_capstyle="round", zorder=3)
-        ax.plot([s["difference"]], [y], marker="o", markersize=9, color=t["judge"],
-                markeredgecolor=t["surface"], markeredgewidth=2, zorder=4)
-        ax.text(s["ci_high"] + 0.004, y,
-                f"{s['first']:.3f} → {s['second']:.3f}   "
-                f"({s['difference']:+.3f})",
-                va="center", ha="left", color=t["ink"], fontsize=9.5)
+    noise = [per[m]["noise_floor"]["mean"] for m in models]
+    position = [per[m]["position_effect"]["mean"] for m in models]
+    x = list(range(len(models)))
 
-    ax.axvline(0, color=t["axis"], linewidth=1, zorder=1)
-    ax.set_yticks(range(len(rows)))
-    ax.set_yticklabels([r[0] for r in reversed(rows)], fontsize=10)
-    ax.set_ylim(-0.55, 1.55)
-    ax.set_xlim(-0.10, 0.16)
-    ax.set_xlabel("Paired change from the stronger model", color=t["ink2"], fontsize=10)
-    ax.xaxis.grid(True, color=t["grid"], linewidth=0.8)
+    fig, ax = plt.subplots(figsize=(7.6, 4.0), dpi=160)
+    for label, vals, color in (
+        ("Sampling noise", noise, t["judge"]),
+        ("Position effect", position, t["position"]),
+    ):
+        ax.plot(x, vals, color=color, linewidth=2, marker="o", markersize=8,
+                markeredgecolor=t["surface"], markeredgewidth=2, label=label, zorder=3)
+        for xi, v in zip(x, vals):
+            # The two series cross, so a fixed offset collides where they meet.
+            # Label whichever is higher above the point and the other below.
+            above = v >= max(noise[xi], position[xi])
+            ax.annotate(f"{v:.3f}", (xi, v), textcoords="offset points",
+                        xytext=(0, 11 if above else -20), ha="center",
+                        color=t["ink"], fontsize=9.5)
+
+    ax.set_xlim(-0.35, len(models) - 0.65)
+    ax.set_ylim(0, max(noise + position) * 1.30)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.set_ylabel("Share of comparisons where the verdict changes",
+                  color=t["ink2"], fontsize=10)
+    ax.yaxis.grid(True, color=t["grid"], linewidth=0.8)
     ax.set_axisbelow(True)
-    ax.set_title("A stronger judge is not a quieter one",
+    ax.set_title("Capability buys stability, not impartiality",
                  color=t["ink"], fontsize=12.5, pad=14, loc="left")
     ax.text(0, 1.005,
-            f"{models[0].replace('claude-', '')} → {models[1].replace('claude-', '')}, "
-            f"same {d['config']['n_items']} items, both intervals cross zero",
+            "noise falls 0.141 → 0.055 (paired -0.090, CI [-0.140, -0.044]); "
+            "position effect is flat",
             transform=ax.transAxes, color=t["muted"], fontsize=9, va="bottom")
+    leg = ax.legend(frameon=False, loc="center right", fontsize=10)
+    for txt in leg.get_texts():
+        txt.set_color(t["ink2"])
+
     _style(fig, [ax], t)
     fig.tight_layout()
     fig.savefig(path, facecolor=t["surface"])

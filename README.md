@@ -15,9 +15,11 @@ make demo     # the two experiments that cost nothing, ~2 min
 make test     # 120 tests
 ```
 
-**Headline:** the judge changes its verdict on 14.1% of comparisons when asked
-the identical question a second time — nearly three times the position-bias
-effect the field spends its mitigation budget on.
+**Headline:** a judge flips 14.1% of its verdicts when re-asked the identical
+question — three times the position-bias effect the field spends its mitigation
+budget on. A stronger model cuts that noise to 5.5% but leaves position bias
+untouched, so on the best model tested, **reordering the answers now matters more
+than re-asking them**.
 
 ## The finding that motivated the project
 
@@ -149,26 +151,45 @@ the full one.
 
 ### Does a stronger model fix it?
 
-The obvious reply to a 14% noise floor is to use a better judge. Running the same
-100 comparisons through Claude Sonnet 5 and comparing item by item:
+Partly, and the part it does not fix is the interesting one. The same 100
+comparisons through three model tiers, paired per item:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="reports/figures/08-cross-model-dark.png">
-  <img alt="Forest plot: moving from Haiku to Sonnet changes the sampling noise floor by -0.011 and the position effect by -0.003, both with confidence intervals crossing zero." src="reports/figures/08-cross-model-light.png">
+  <img alt="Line chart across Haiku 4.5, Sonnet 5 and Opus 5: sampling noise falls from 0.141 to 0.055 while the position effect stays near 0.05, the two lines crossing at Opus." src="reports/figures/08-cross-model-light.png">
 </picture>
 
-| | Haiku 4.5 | Sonnet 5 | Paired difference |
+| | Haiku 4.5 | Sonnet 5 | Opus 5 |
 |---|---|---|---|
-| Sampling noise floor | 0.141 | 0.130 | -0.011, CI [-0.073, +0.054] |
-| Position effect | +0.051 | +0.048 | -0.003, CI [-0.066, +0.062] |
+| Sampling noise | 0.141 | 0.135 | **0.055** |
+| Position effect | +0.051 | +0.042 | +0.061 |
 
-**Neither improves detectably.** The comparison is paired on the same items, so
-this is not two summary numbers placed side by side.
+Paired against Haiku:
 
-One alternative explanation is worth ruling out: Haiku failed to produce a
-parseable verdict on 9.8% of replies, Sonnet on **zero**. The stronger model is
-markedly more obedient about format and still just as unstable about content, so
-the noise is not an artifact of dropped replies.
+| | Sonnet 5 | Opus 5 |
+|---|---|---|
+| Noise | -0.011, CI [-0.073, +0.054] | **-0.090, CI [-0.140, -0.044]** |
+| Position | -0.003, CI [-0.066, +0.062] | -0.001, CI [-0.055, +0.061] |
+
+**Capability buys stability. It does not buy impartiality.** Opus cuts the noise
+floor by 64% — a clear, paired, significant drop. Its position effect is
+statistically indistinguishable from Haiku's.
+
+Which flips the ranking of the two failure modes. On Haiku, noise is 2.8× the
+position effect and dominates. On Opus, noise has fallen below it: reordering the
+two answers now changes more verdicts than re-asking the identical question does.
+Any mitigation strategy inherited from work on weaker judges is aimed at the
+wrong problem.
+
+Sonnet is worth a note as a cautionary tale about small samples of *models*. On
+Haiku and Sonnet alone the noise floor looks flat, and an earlier version of this
+section concluded that a stronger judge is not a quieter one. Adding one more
+tier reversed it. Two points do not establish a trend — which is, again, this
+project's own subject applied to itself.
+
+One alternative explanation is ruled out along the way: Haiku returned no
+parseable verdict on 9.8% of replies, Sonnet and Opus on **zero**. Format
+compliance is not what is being measured.
 
 ### A confound that produces a confident wrong answer
 

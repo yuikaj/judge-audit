@@ -1,0 +1,28 @@
+{
+  "config": {
+    "model": "claude-opus-5",
+    "system_prompt": "You are an impartial judge comparing two assistant responses. Answer with exactly one token and nothing else.",
+    "n_items": 100,
+    "replicates": 3,
+    "turn": 1,
+    "seed": 0
+  },
+  "decomposition": {
+    "n_items": 100,
+    "within_disagree": 0.055,
+    "cross_disagree": 0.11555555555555555,
+    "excess_from_order": 0.06055555555555555,
+    "ci_low": 0.02333333333333333,
+    "ci_high": 0.10499999999999998,
+    "ci_level": 95.0,
+    "excludes_zero": true,
+    "n_boot": 2000
+  },
+  "cost": {
+    "n_calls": 600,
+    "n_cached": 16,
+    "n_errors": 3,
+    "n_unparsed": 0,
+    "cost_usd": 6.7617
+  }
+}
