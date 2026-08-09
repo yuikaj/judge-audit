@@ -37,6 +37,8 @@ paid:
 	$(PYTHON) scripts/05_rubric.py --n-items 50 --replicates 3
 	@echo
 	$(PYTHON) scripts/06_domain_knowledge.py --n-items 100 --replicates 2
+	@echo
+	$(PYTHON) scripts/08_calibration.py --n-items 100 --replicates 2
 
 # Free: compares cached per-model runs of experiment 3.
 cross-model:

@@ -17,11 +17,12 @@ ships GPT-4's pairwise verdicts alongside 3,355 human verdicts over the same
 comparisons, and expert-labelled QA sets where correctness is not a matter of
 taste — are enough to measure several things a judge can get wrong.
 
-Four findings follow. The first is a caution about how these comparisons are
+Five findings follow. The first is a caution about how these comparisons are
 usually framed. The second is, I think, the one that matters most in practice.
 The third began as a result that contradicted my hypothesis, and became the more
 interesting finding precisely because of how it failed. The fourth asks whether
-the rubric you write is read at all.
+the rubric you write is read at all, and the fifth whether the judge knows when
+it is guessing.
 
 ## 1. "The judge agrees with humans as well as humans do" is an artifact
 
@@ -251,6 +252,41 @@ moves it from 0.667 to 0.640. A share above 50% is not by itself evidence of
 bias — the longer answer may genuinely be better — but it is hard to explain
 innocently how little an explicit instruction moves it.
 
+## 5. It does not know when it is guessing
+
+A judge that is wrong half the time and reports low confidence can be routed
+around. One that is wrong half the time at 90% confidence cannot. So I asked the
+judge for a confidence percentage alongside each verdict, on the same
+evidence-withheld items.
+
+| Domain | Accuracy | Stated confidence | Overconfidence |
+|---|---|---|---|
+| General | 0.812 | 0.915 | +0.104, CI [+0.049, +0.169] |
+| Biomedical | 0.577 | 0.746 | +0.169, CI [+0.089, +0.251] |
+
+It notices something — 17 points less confidence on biomedicine — but accuracy
+drops 23 points, so the adjustment is not enough. Both domains are overconfident
+by an interval excluding zero.
+
+The practical question is whether the number can gate anything. Keeping only
+biomedical verdicts above a confidence bar:
+
+| Keep at | Coverage | Accuracy |
+|---|---|---|
+| ≥ 50% | 100% | 0.577 |
+| ≥ 70% | 78% | 0.577 |
+| ≥ 80% | 23% | 0.571 |
+| ≥ 90% | 9% | 0.757 |
+| ≥ 95% | 3% | 0.615 |
+
+**Discarding 77% of the judgments changes accuracy from 0.577 to 0.571.** The
+≥90% bucket looks better but holds 9% of the data, and ≥95% falls back to 0.615 —
+the curve is not monotone and the top buckets are thin (n=37, n=13).
+
+So the confidence number cannot be used to decide whether to trust the verdict,
+in exactly the domain where you would most want to. On general knowledge it
+carries real signal. On specialist claims it is close to decoration.
+
 ## What makes these numbers trustworthy
 
 Four habits do most of the work, and each of them changed a conclusion here.
@@ -312,7 +348,8 @@ python scripts/04_domain.py             # ~$7, half served from cache on re-runs
 python scripts/05_rubric.py             # ~$7, baseline variant reuses cache
 python scripts/06_domain_knowledge.py   # ~$3, short prompts
 python scripts/07_cross_model.py        # free, reads cached judgments
-pytest                                  # 120 tests
+python scripts/08_calibration.py        # ~$4, short prompts
+pytest                                  # 143 tests
 ```
 
 Judgments are cached per replicate, so re-running an analysis costs nothing;

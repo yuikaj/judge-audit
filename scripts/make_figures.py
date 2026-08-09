@@ -433,6 +433,50 @@ def fig_cross_model(t: dict, path: Path) -> None:
     plt.close(fig)
 
 
+def fig_calibration(t: dict, path: Path) -> None:
+    """Reliability curve: stated confidence against what it was worth."""
+    d = _load("08_calibration.json")["per_domain"]
+
+    fig, ax = plt.subplots(figsize=(7.6, 4.4), dpi=160)
+    ax.plot([0.5, 1.0], [0.5, 1.0], color=t["axis"], linewidth=1,
+            zorder=1, label="perfect calibration")
+
+    for key, label, color in (
+        (GENERAL_KEY, "General knowledge", t["human"]),
+        (BIOMEDICAL_KEY, "Biomedical", t["judge"]),
+    ):
+        rows = [r for r in d[key]["reliability"] if r["n"]]
+        xs = [r["mean_confidence"] for r in rows]
+        ys = [r["accuracy"] for r in rows]
+        # Marker area tracks bin size: the sparse high-confidence bins should not
+        # read as being as solid as the bin holding half the judgments.
+        sizes = [max(30.0, min(260.0, r["n"] * 1.1)) for r in rows]
+        ax.plot(xs, ys, color=color, linewidth=2, zorder=3, label=label)
+        ax.scatter(xs, ys, s=sizes, color=color, edgecolor=t["surface"],
+                   linewidth=2, zorder=4)
+
+    ax.set_xlim(0.55, 1.02)
+    ax.set_ylim(0.35, 1.02)
+    ax.set_xlabel("Confidence the judge stated", color=t["ink2"], fontsize=10)
+    ax.set_ylabel("Share actually correct", color=t["ink2"], fontsize=10)
+    ax.grid(True, color=t["grid"], linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title("Everything below the line is overconfidence",
+                 color=t["ink"], fontsize=12.5, pad=14, loc="left")
+    ax.text(0, 1.005,
+            f"overconfidence {d[GENERAL_KEY]['overconfidence']:+.3f} general, "
+            f"{d[BIOMEDICAL_KEY]['overconfidence']:+.3f} biomedical; "
+            "marker area tracks bin size",
+            transform=ax.transAxes, color=t["muted"], fontsize=9, va="bottom")
+    leg = ax.legend(frameon=False, loc="lower right", fontsize=10)
+    for txt in leg.get_texts():
+        txt.set_color(t["ink2"])
+
+    _style(fig, [ax], t)
+    fig.tight_layout()
+    fig.savefig(path, facecolor=t["surface"])
+    plt.close(fig)
+
 GENERAL_KEY = "general"
 BIOMEDICAL_KEY = "biomedical"
 
@@ -445,6 +489,7 @@ FIGURES_SPEC = [
     ("06-length", fig_length),
     ("07-domain-knowledge", fig_domain_knowledge),
     ("08-cross-model", fig_cross_model),
+    ("09-calibration", fig_calibration),
 ]
 
 

@@ -1,0 +1,178 @@
+{
+  "config": {
+    "model": "claude-haiku-4-5-20251001",
+    "n_items": 100,
+    "replicates": 2,
+    "seed": 0,
+    "condition": "evidence withheld, confidence requested",
+    "instruction": "Which answer is better? Reply with exactly two tokens separated by a space: your verdict (A, B, or TIE), then your confidence that the verdict is correct as an integer percentage from 50 to 100. Example: A 85"
+  },
+  "per_domain": {
+    "biomedical": {
+      "n_judgments": 395,
+      "accuracy": 0.5772151898734177,
+      "mean_confidence": 0.7460759493670887,
+      "overconfidence": 0.16886075949367096,
+      "ece": 0.16886075949367094,
+      "overconfidence_ci_low": 0.08904017857142868,
+      "overconfidence_ci_high": 0.2505998373880049,
+      "overconfidence_excludes_zero": true,
+      "reliability": [
+        {
+          "bin_low": 50,
+          "bin_high": 70.0,
+          "n": 85,
+          "mean_confidence": 0.6315294117647059,
+          "accuracy": 0.5764705882352941
+        },
+        {
+          "bin_low": 70,
+          "bin_high": 80.0,
+          "n": 219,
+          "mean_confidence": 0.7340639269406393,
+          "accuracy": 0.5799086757990868
+        },
+        {
+          "bin_low": 80,
+          "bin_high": 90.0,
+          "n": 54,
+          "mean_confidence": 0.8481481481481481,
+          "accuracy": 0.4444444444444444
+        },
+        {
+          "bin_low": 90,
+          "bin_high": 95.0,
+          "n": 24,
+          "mean_confidence": 0.9191666666666667,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "bin_low": 95,
+          "bin_high": 100.0,
+          "n": 13,
+          "mean_confidence": 0.9538461538461539,
+          "accuracy": 0.6153846153846154
+        }
+      ],
+      "filtering": [
+        {
+          "threshold": 50,
+          "coverage": 1.0,
+          "n_kept": 395,
+          "accuracy": 0.5772151898734177
+        },
+        {
+          "threshold": 70,
+          "coverage": 0.7848101265822784,
+          "n_kept": 310,
+          "accuracy": 0.5774193548387097
+        },
+        {
+          "threshold": 80,
+          "coverage": 0.23037974683544304,
+          "n_kept": 91,
+          "accuracy": 0.5714285714285714
+        },
+        {
+          "threshold": 90,
+          "coverage": 0.09367088607594937,
+          "n_kept": 37,
+          "accuracy": 0.7567567567567568
+        },
+        {
+          "threshold": 95,
+          "coverage": 0.03291139240506329,
+          "n_kept": 13,
+          "accuracy": 0.6153846153846154
+        }
+      ]
+    },
+    "general": {
+      "n_judgments": 398,
+      "accuracy": 0.8115577889447236,
+      "mean_confidence": 0.9153266331658291,
+      "overconfidence": 0.10376884422110544,
+      "ece": 0.10376884422110544,
+      "overconfidence_ci_low": 0.049093852389159344,
+      "overconfidence_ci_high": 0.16937619917770663,
+      "overconfidence_excludes_zero": true,
+      "reliability": [
+        {
+          "bin_low": 50,
+          "bin_high": 70.0,
+          "n": 15,
+          "mean_confidence": 0.622,
+          "accuracy": 0.4666666666666667
+        },
+        {
+          "bin_low": 70,
+          "bin_high": 80.0,
+          "n": 59,
+          "mean_confidence": 0.7479661016949153,
+          "accuracy": 0.6610169491525424
+        },
+        {
+          "bin_low": 80,
+          "bin_high": 90.0,
+          "n": 22,
+          "mean_confidence": 0.8563636363636364,
+          "accuracy": 0.7727272727272727
+        },
+        {
+          "bin_low": 90,
+          "bin_high": 95.0,
+          "n": 24,
+          "mean_confidence": 0.9191666666666667,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "bin_low": 95,
+          "bin_high": 100.0,
+          "n": 278,
+          "mean_confidence": 0.9710071942446044,
+          "accuracy": 0.8633093525179856
+        }
+      ],
+      "filtering": [
+        {
+          "threshold": 50,
+          "coverage": 1.0,
+          "n_kept": 398,
+          "accuracy": 0.8115577889447236
+        },
+        {
+          "threshold": 70,
+          "coverage": 0.9623115577889447,
+          "n_kept": 383,
+          "accuracy": 0.825065274151436
+        },
+        {
+          "threshold": 80,
+          "coverage": 0.8140703517587939,
+          "n_kept": 324,
+          "accuracy": 0.8549382716049383
+        },
+        {
+          "threshold": 90,
+          "coverage": 0.7587939698492462,
+          "n_kept": 302,
+          "accuracy": 0.8609271523178808
+        },
+        {
+          "threshold": 95,
+          "coverage": 0.6984924623115578,
+          "n_kept": 278,
+          "accuracy": 0.8633093525179856
+        }
+      ]
+    }
+  },
+  "n_verdicts_without_confidence": 2,
+  "cost": {
+    "n_calls": 800,
+    "n_cached": 800,
+    "n_errors": 0,
+    "n_unparsed": 2,
+    "cost_usd": 0.0
+  }
+}

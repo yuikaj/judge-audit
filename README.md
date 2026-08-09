@@ -12,7 +12,7 @@ uncertainty attached.
 ```bash
 make install
 make demo     # the two experiments that cost nothing, ~2 min
-make test     # 120 tests
+make test     # 143 tests
 ```
 
 **Headline:** a judge flips 14.1% of its verdicts when re-asked the identical
@@ -295,6 +295,54 @@ The first run is what licenses this reading. Without it, 0.578 could just mean
 the questions were hard. Paired with 0.906 on the identical items, the only thing
 that changed is whether the evidence was in the prompt.
 
+## Does it know when it is guessing?
+
+Accuracy says how often a judge is right. It does not say whether the judge knows.
+That distinction decides what you can do downstream: a judge that is wrong half
+the time *and says so* can be routed around; one that is wrong half the time at
+90% confidence cannot.
+
+Same items and same evidence-withheld setup as above, with the judge asked for a
+confidence percentage alongside its verdict.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="reports/figures/09-calibration-dark.png">
+  <img alt="Reliability curve: both domains sit below the diagonal. General knowledge rises monotonically from 0.47 to 0.86; biomedical stays flat near 0.58 then swings between 0.44 and 0.83." src="reports/figures/09-calibration-light.png">
+</picture>
+
+| Domain | Accuracy | Stated confidence | Overconfidence | ECE |
+|---|---|---|---|---|
+| General | 0.812 | 0.915 | **+0.104**, CI [+0.049, +0.169] | 0.104 |
+| Biomedical | 0.577 | 0.746 | **+0.169**, CI [+0.089, +0.251] | 0.169 |
+
+The judge does notice something: it reports 17 points less confidence on
+biomedicine. But its accuracy drops 23 points, so the adjustment falls short, and
+both domains are overconfident by an interval that excludes zero.
+
+### Can you filter on it?
+
+That is the question a practitioner actually has. If confidence is worth
+anything, discarding low-confidence verdicts should leave a more trustworthy set.
+On biomedical claims it does not:
+
+| Keep verdicts at | Coverage | Accuracy |
+|---|---|---|
+| ≥ 50% (everything) | 100% | 0.577 |
+| ≥ 70% | 78% | 0.577 |
+| ≥ 80% | 23% | **0.571** |
+| ≥ 90% | 9% | 0.757 |
+| ≥ 95% | 3% | 0.615 |
+
+**Throwing away 77% of the judgments buys nothing** — accuracy moves from 0.577
+to 0.571. The ≥90% bucket does better, but it retains 9% of the data and the
+≥95% bucket falls back to 0.615, so the curve is not monotone and those buckets
+are thin (n=37 and n=13). Read the figure's marker sizes before trusting the
+right-hand end of either line.
+
+The usable conclusion is that **the confidence number cannot be used to decide
+whether to trust the verdict** in the domain where you would most want to. On
+general knowledge it carries real signal; on specialist claims it mostly does not.
+
 ## Rubric sensitivity, tested in both directions
 
 A judge can fail at a rubric two opposite ways, so testing one direction finds at
@@ -380,6 +428,8 @@ Implemented:
   questions, with balanced labels and balanced slot positions.
 - **Reading versus knowing** — the same items with the evidence withheld,
   separating what the judge could look up from what it actually knows.
+- **Calibration** — stated confidence against observed accuracy, plus the
+  filtering curve that answers whether the number can gate anything.
 
 - **Cross-model** — the same items judged by a second model, compared pairwise,
   so the difference carries an interval rather than being two numbers side by
@@ -387,7 +437,6 @@ Implemented:
 
 Planned:
 
-- **Calibration** — whether a judge's stated confidence tracks its accuracy.
 - **Self-preference** — whether GPT-4 as judge favours GPT-family outputs.
 
 ## Data
@@ -407,7 +456,7 @@ judgeaudit/      diagnostics library
   rubric.py      rubric variants, sensitivity decomposition, positive control
   runner.py      live judge calls via the Claude Code CLI, cached per replicate
 scripts/         reproducible experiments, each writing to reports/
-tests/           120 tests, focused on the ways this analysis can go quietly wrong
+tests/           143 tests, focused on the ways this analysis can go quietly wrong
 ```
 
 ## Tests
